@@ -1,0 +1,33 @@
+{
+  "MaxHealth": 3,
+  "RamDamage": 1,
+  "InvulnerabilitySeconds": 3,
+  "ControlLossSeconds": 3,
+  "WaveStartProtectionSeconds": 1.2,
+  "Thrust": 25,
+  "MaxSpeed": 16.5,
+  "TurnSpeed": 220,
+  "LinearDamping": 1.5,
+  "MinKnockbackSpeed": 5,
+  "Projectile": {
+    "ProjectileSpeed": 12,
+    "ProjectileLifetime": 1,
+    "ProjectileDamage": 1,
+    "FireInterval": 0.25,
+    "MuzzleOffset": 0.2,
+    "PoolPrewarm": 8,
+    "PoolMaxIdle": 16,
+    "Id": "DefaultProjectileWeapon"
+  },
+  "Laser": {
+    "MuzzleOffset": 0,
+    "MaxEnergy": 100,
+    "DrainPerSecond": 50,
+    "RefillPerSecond": 5,
+    "RefillDelay": 1,
+    "MinEnergyToFire": 20,
+    "HitDamage": 1,
+    "HitInterval": 0.1,
+    "Id": "DefaultLaserWeapon"
+  }
+}

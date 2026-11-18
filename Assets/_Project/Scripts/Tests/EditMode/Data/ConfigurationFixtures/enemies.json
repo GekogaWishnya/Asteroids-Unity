@@ -1,0 +1,63 @@
+{
+  "Asteroids": [
+    {
+      "Id": "AsteroidBig",
+      "MaxHealth": 1,
+      "ContactDamage": 1,
+      "ScorePoints": 20,
+      "MinSpeed": 0.8,
+      "MaxSpeed": 1.6,
+      "MinSpinSpeed": 15,
+      "MaxSpinSpeed": 40,
+      "ChildCount": 2,
+      "PoolPrewarm": 8,
+      "PoolMaxIdle": 16,
+      "ChildId": "AsteroidMedium"
+    },
+    {
+      "Id": "AsteroidMedium",
+      "MaxHealth": 1,
+      "ContactDamage": 1,
+      "ScorePoints": 50,
+      "MinSpeed": 1.4,
+      "MaxSpeed": 2.8,
+      "MinSpinSpeed": 25,
+      "MaxSpinSpeed": 70,
+      "ChildCount": 2,
+      "PoolPrewarm": 12,
+      "PoolMaxIdle": 24,
+      "ChildId": "AsteroidSmall"
+    },
+    {
+      "Id": "AsteroidSmall",
+      "MaxHealth": 1,
+      "ContactDamage": 1,
+      "ScorePoints": 100,
+      "MinSpeed": 2.4,
+      "MaxSpeed": 4,
+      "MinSpinSpeed": 40,
+      "MaxSpinSpeed": 110,
+      "ChildCount": 0,
+      "PoolPrewarm": 16,
+      "PoolMaxIdle": 48,
+      "ChildId": ""
+    }
+  ],
+  "Ufos": [
+    {
+      "Id": "Ufo",
+      "MaxHealth": 1,
+      "ContactDamage": 1,
+      "ScorePoints": 150,
+      "LaunchSpeed": 2,
+      "Thrust": 6,
+      "TurnSpeed": 120,
+      "MaxSpeed": 5,
+      "LinearDamping": 0.5,
+      "MinKnockbackSpeed": 3,
+      "StunSeconds": 1.5,
+      "PoolPrewarm": 4,
+      "PoolMaxIdle": 8
+    }
+  ]
+}

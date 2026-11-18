@@ -8,7 +8,11 @@ namespace Asteroids.Data
     [CreateAssetMenu(fileName = "Level", menuName = "Asteroids/Configs/Level")]
     public sealed class LevelConfig : ScriptableObject, ILevelConfig, IEnemyTypeSource
     {
+        [Tooltip("World settings and appearance used by this level")]
+        [SerializeField] private WorldConfig world;
         [SerializeField] private List<WaveData> waves = new();
+
+        public WorldConfig World => world;
 
         public IReadOnlyList<IWaveConfig> Waves => waves;
 

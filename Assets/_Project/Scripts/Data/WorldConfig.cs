@@ -6,6 +6,9 @@ namespace Asteroids.Data
     [CreateAssetMenu(fileName = "WorldConfig", menuName = "Asteroids/Configs/World")]
     public sealed class WorldConfig : ScriptableObject, IWorldLayout, IWorldAppearance, ISpawnEntryConfig
     {
+        [Tooltip("Matches the name of a JSON file in Resources/GameConfiguration/Worlds")]
+        [SerializeField] private string worldId = "default";
+
         [Header("Layout")]
         [Tooltip("Gameplay space width in pixels")]
         [SerializeField, Delayed] private int referenceWidth = 256;
@@ -25,6 +28,7 @@ namespace Asteroids.Data
         [SerializeField, ColorUsage(false)] private Color backgroundColor = new(0.08f, 0.02f, 0.1f);
 
         public Vector2Int GameplayAreaResolution => new(referenceWidth, referenceHeight);
+        public string WorldId => worldId;
         public int PixelsPerUnit => pixelsPerUnit;
         public Color BackgroundColor => backgroundColor;
         public float SpawnMargin => spawnMargin;

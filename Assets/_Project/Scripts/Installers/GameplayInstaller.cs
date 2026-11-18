@@ -8,6 +8,7 @@ using Asteroids.Core;
 using Asteroids.Core.IConfigs;
 using Asteroids.Damage;
 using Asteroids.Data;
+using Asteroids.Data.Json;
 using Asteroids.VFX;
 using Asteroids.VFX.Components;
 using Asteroids.Enemies;
@@ -29,9 +30,7 @@ namespace Asteroids.Installers
 {
     public sealed class GameplayInstaller : MonoInstaller
     {
-        [SerializeField] private ShipMovementConfig shipMovement;
         [SerializeField] private ShipHealthConfig shipHealth;
-        [SerializeField] private WorldConfig worldConfig;
         [SerializeField] private HudConfig hudConfig;
         [SerializeField] private LevelConfig levelConfig;
         [SerializeField] private ShipLoadoutDefinition shipLoadout;
@@ -39,12 +38,23 @@ namespace Asteroids.Installers
 
         public override void InstallBindings()
         {
-            Require(shipMovement, nameof(shipMovement));
             Require(shipHealth, nameof(shipHealth));
-            Require(worldConfig, nameof(worldConfig));
             Require(hudConfig, nameof(hudConfig));
             Require(levelConfig, nameof(levelConfig));
             Require(runEndConfig, nameof(runEndConfig));
+            Require(levelConfig.World, nameof(levelConfig.World));
+
+            var worldConfig = levelConfig.World;
+            var enemyCatalog = Resources.LoadAll<EnemyTypeDefinition>("EnemyDefinitions");
+            var weapons = Resources.LoadAll<WeaponDefinition>("WeaponDefinitions");
+            var configuration = JsonGameConfigurationLoader.LoadResources(
+                worldConfig.WorldId, enemyCatalog,
+                weapons.OfType<ProjectileWeaponDefinition>().Select(weapon => weapon.name),
+                weapons.OfType<LaserWeaponDefinition>().Select(weapon => weapon.name));
+            ValidateLoadout(configuration.Player, weapons);
+
+            var enemyTypes = SelectConfiguredEnemies(configuration.Enemies, enemyCatalog);
+            ValidateWaveEnemies(enemyTypes);
 
             SimulationInstaller.Install(Container);
             ControlsInstaller.Install(Container);
@@ -60,19 +70,20 @@ namespace Asteroids.Installers
             SessionInstaller.Install(Container);
             EffectsInstaller.Install(Container);
 
-            Container.Bind(typeof(IPoseViewRegistry), typeof(PoseViewSync)).To<PoseViewSync>().AsSingle();
+            Container.Bind(
+                typeof(IPoseViewRegistry), typeof(PoseViewSync)).To<PoseViewSync>().AsSingle();
             FrameScheduleInstaller.Install(Container);
 
             Container.Bind<ISimulationTime>().To<UnityTimeSource>().AsSingle();
-            Container.Bind<IShipMovementConfig>().FromInstance(shipMovement);
-            Container.Bind<IShipHealthConfig>().FromInstance(shipHealth);
-            Container.Bind<IShipRamConfig>().FromInstance(shipHealth);
-            Container.Bind<IInvulnerabilityConfig>().FromInstance(shipHealth);
-            Container.Bind<IWaveProtectionConfig>().FromInstance(shipHealth);
-            Container.Bind<IControlLossConfig>().FromInstance(shipHealth);
-            Container.Bind<IWorldLayout>().FromInstance(worldConfig);
+            Container.Bind<IShipMovementConfig>().FromInstance(configuration.Player);
+            Container.Bind<IShipHealthConfig>().FromInstance(configuration.Player);
+            Container.Bind<IShipRamConfig>().FromInstance(configuration.Player);
+            Container.Bind<IInvulnerabilityConfig>().FromInstance(configuration.Player);
+            Container.Bind<IWaveProtectionConfig>().FromInstance(configuration.Player);
+            Container.Bind<IControlLossConfig>().FromInstance(configuration.Player);
+            Container.Bind<IWorldLayout>().FromInstance(configuration.World);
             Container.Bind<IWorldAppearance>().FromInstance(worldConfig);
-            Container.Bind<ISpawnEntryConfig>().FromInstance(worldConfig);
+            Container.Bind<ISpawnEntryConfig>().FromInstance(configuration.World);
             Container.Bind<IHudLayout>().FromInstance(hudConfig);
             Container.Bind<IScoreHudConfig>().FromInstance(hudConfig);
             Container.Bind<IHealthHudConfig>().FromInstance(hudConfig);
@@ -83,12 +94,12 @@ namespace Asteroids.Installers
             Container.Bind<IRunEndScreenConfig>().FromInstance(runEndConfig);
 
             Container.Bind<IRandom>().FromInstance(new SystemRandom());
+            Container.Bind<IWeaponConfiguration>().FromInstance(configuration.Player);
             ShipLoadoutInstaller.Install(Container, shipLoadout);
 
-            var enemyTypes = EnemyTypes.Collect(new IEnemyTypeSource[] { levelConfig });
             Container.Bind<IAsteroidConfig>()
-                .FromInstance(new AsteroidConfig(enemyTypes.OfType<IAsteroidTypeConfig>()));
-            Container.Bind<IUfoConfig>().FromInstance(new UfoConfig(enemyTypes.OfType<IUfoTypeConfig>()));
+                .FromInstance(new AsteroidConfig(configuration.Enemies.Asteroids));
+            Container.Bind<IUfoConfig>().FromInstance(new UfoConfig(configuration.Enemies.Ufos));
 
             var enemyPrefabs = enemyTypes.Select(type =>
                 new KeyValuePair<EnemyTypeId, GameObject>(type.Id, type.Prefab));
@@ -97,6 +108,64 @@ namespace Asteroids.Installers
 
             Container.Bind<IEffectsConfig>().FromInstance(new EffectsConfig(shipHealth.Effects, enemyTypes));
             Container.Bind<IEffectFactory>().To<PrefabEffectFactory>().AsSingle();
+        }
+
+        private static EnemyTypeDefinition[] SelectConfiguredEnemies(EnemyConfiguration configuration,
+            EnemyTypeDefinition[] enemyCatalog)
+        {
+            var configuredIds = new HashSet<EnemyTypeId>(
+                configuration.Asteroids.Select(type => type.Type)
+                    .Concat(configuration.Ufos.Select(type => type.Type)));
+            return enemyCatalog
+                .Where(type => configuredIds.Contains(type.Id)).ToArray();
+        }
+
+        private void ValidateWaveEnemies(EnemyTypeDefinition[] enemyTypes)
+        {
+            var configured = new HashSet<EnemyTypeDefinition>(enemyTypes);
+            foreach (var type in levelConfig.ReferencedTypes)
+                if (type && !configured.Contains(type))
+                    throw new InvalidOperationException(
+                        $"Level '{levelConfig.name}' references enemy '{type.name}' without a matching configured " +
+                        $"asset in Resources/EnemyDefinitions and enemies.json.");
+        }
+
+        private void ValidateLoadout(PlayerConfiguration configuration, WeaponDefinition[] weapons)
+        {
+            if (!shipLoadout) return;
+
+            ValidateWeapon(shipLoadout.Primary, configuration, weapons);
+            ValidateWeapon(shipLoadout.Alternate, configuration, weapons);
+        }
+
+        private static void ValidateWeapon(
+            WeaponDefinition weapon, PlayerConfiguration configuration, WeaponDefinition[] weapons)
+        {
+            if (!weapon) return;
+
+            if (!weapons.Contains(weapon))
+                throw new InvalidOperationException(
+                    $"Loadout weapon '{weapon.name}' must be in Resources/WeaponDefinitions.");
+
+            switch (weapon)
+            {
+                case ProjectileWeaponDefinition projectile:
+                {
+                    configuration.ProjectileFor(weapon.name);
+                    if (!projectile.ProjectilePrefab)
+                        throw new InvalidOperationException(
+                            $"Loadout projectile '{weapon.name}' is missing {nameof(projectile.ProjectilePrefab)}.");
+                    break;
+                }
+                case LaserWeaponDefinition laser:
+                {
+                    configuration.LaserFor(weapon.name);
+                    if (!laser.BeamPrefab)
+                        throw new InvalidOperationException(
+                            $"Loadout laser '{weapon.name}' is missing {nameof(laser.BeamPrefab)}.");
+                    break;
+                }
+            }
         }
 
         /// <exception cref="InvalidOperationException">The field is not assigned.</exception>

@@ -1,0 +1,5 @@
+<linker>
+  <assembly fullname="Asteroids.Data">
+    <type fullname="Asteroids.Data.Json.*" preserve="all" />
+  </assembly>
+</linker>

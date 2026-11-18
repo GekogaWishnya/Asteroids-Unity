@@ -1,0 +1,19 @@
+{
+    "name": "Asteroids.Editor",
+    "rootNamespace": "Asteroids.Editor",
+    "references": [
+        "Asteroids.Data",
+        "Asteroids.Weapons.Components"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb73d25a4709b56439bc49ee0d852fef, type: 3}
   m_Name: DefaultWorld
   m_EditorClassIdentifier: 
+  worldId: default
   referenceWidth: 256
   referenceHeight: 256
   pixelsPerUnit: 16
