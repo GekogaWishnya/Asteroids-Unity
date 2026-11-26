@@ -15,6 +15,7 @@ namespace Asteroids.UI
     {
         public override void InstallBindings()
         {
+            Container.Bind<IMenuNavigation>().To<UnityMenuNavigation>().AsSingle();
             Container.BindInterfacesAndSelfTo<RunEndViewModel>().AsSingle();
 
             Container.BindInterfacesAndSelfTo<HealthViewModel>().AsSingle();

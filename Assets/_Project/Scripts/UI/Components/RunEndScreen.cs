@@ -21,6 +21,9 @@ namespace Asteroids.UI.Components
         [Tooltip("Starts a new run. Selected when the panel appears")]
         [SerializeField] private Button replayButton;
 
+        [Tooltip("Returns to the title screen")]
+        [SerializeField] private Button mainMenuButton;
+
         private RunEndViewModel _viewModel;
         private IDisposable _subscription;
 
@@ -37,6 +40,7 @@ namespace Asteroids.UI.Components
 
             Unbind();
             replayButton.onClick.AddListener(_viewModel.Replay);
+            mainMenuButton.onClick.AddListener(_viewModel.ReturnToMainMenu);
             _subscription = _viewModel.IsVisible.Subscribe(Show);
         }
 
@@ -50,6 +54,9 @@ namespace Asteroids.UI.Components
             if (!replayButton)
                 throw new InvalidOperationException(
                     $"{nameof(RunEndScreen)} on '{name}' has no Replay button assigned.");
+            if (!mainMenuButton)
+                throw new InvalidOperationException(
+                    $"{nameof(RunEndScreen)} on '{name}' has no Main Menu button assigned.");
         }
 
         private void OnEnable()
@@ -63,7 +70,9 @@ namespace Asteroids.UI.Components
         {
             _subscription?.Dispose();
             _subscription = null;
-            if (_viewModel != null && replayButton) replayButton.onClick.RemoveListener(_viewModel.Replay);
+            if (_viewModel == null) return;
+            if (replayButton) replayButton.onClick.RemoveListener(_viewModel.Replay);
+            if (mainMenuButton) mainMenuButton.onClick.RemoveListener(_viewModel.ReturnToMainMenu);
         }
 
         private void Show(bool visible)

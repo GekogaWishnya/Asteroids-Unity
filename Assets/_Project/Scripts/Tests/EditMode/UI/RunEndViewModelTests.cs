@@ -41,17 +41,33 @@ namespace Asteroids.UI.Tests
             public string WavesFormat { get; set; } = "{0}/{1}";
         }
 
+        private sealed class FakeNavigation : IMenuNavigation
+        {
+            public int Returns { get; private set; }
+            public bool TryStartGame() => throw new NotSupportedException();
+
+            public bool TryOpenMainMenu()
+            {
+                Returns++;
+                return true;
+            }
+
+            public void Quit() => throw new NotSupportedException();
+        }
+
         private FakeSession _session;
         private TestScreenConfig _config;
+        private FakeNavigation _navigation;
 
         [SetUp]
         public void SetUp()
         {
             _session = new FakeSession();
             _config = new TestScreenConfig();
+            _navigation = new FakeNavigation();
         }
 
-        private RunEndViewModel Create() => new(_session, _config);
+        private RunEndViewModel Create() => new(_session, _config, _navigation);
 
         private void End(RunOutcome outcome, int score = 0, int cleared = 0, int total = 5) =>
             _session.StateSource.Value = RunState.Ended(new RunResult(outcome, score, cleared, total));
@@ -59,8 +75,32 @@ namespace Asteroids.UI.Tests
         [Test]
         public void Constructor_NullArguments_Throw()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(null, _config));
-            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(_session, null));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(null, _config, _navigation));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(_session, null, _navigation));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(_session, _config, null));
+        }
+
+        [Test]
+        public void ReturnToMainMenu_WhileHidden_DoesNotNavigate()
+        {
+            using var viewModel = Create();
+            viewModel.ReturnToMainMenu();
+
+            Assert.That(_navigation.Returns, Is.Zero);
+        }
+
+        [Test]
+        public void ReturnToMainMenu_AfterTransitionStarts_IgnoresMenuAndReplay()
+        {
+            using var viewModel = Create();
+            End(RunOutcome.Defeat);
+
+            viewModel.ReturnToMainMenu();
+            viewModel.ReturnToMainMenu();
+            viewModel.Replay();
+
+            Assert.That(_navigation.Returns, Is.EqualTo(1));
+            Assert.That(_session.Restarts, Is.Zero);
         }
 
         [Test]
