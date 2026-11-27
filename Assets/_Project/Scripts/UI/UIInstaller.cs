@@ -17,6 +17,7 @@ namespace Asteroids.UI
         {
             Container.Bind<IMenuNavigation>().To<UnityMenuNavigation>().AsSingle();
             Container.BindInterfacesAndSelfTo<RunEndViewModel>().AsSingle();
+            Container.BindInterfacesAndSelfTo<MobileControlsViewModel>().AsSingle();
 
             Container.BindInterfacesAndSelfTo<HealthViewModel>().AsSingle();
             Container.BindInterfacesAndSelfTo<ScoreViewModel>().AsSingle();

@@ -4,6 +4,7 @@
   "InvulnerabilitySeconds": 3,
   "ControlLossSeconds": 3,
   "WaveStartProtectionSeconds": 1.2,
+  "StickDeadZone": 0.15,
   "Thrust": 25,
   "MaxSpeed": 16.5,
   "TurnSpeed": 220,

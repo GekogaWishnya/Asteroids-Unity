@@ -21,6 +21,9 @@ namespace Asteroids.Data.Json
             NonNegative("ControlLossSeconds", player.ControlLossSeconds, problems);
             NonNegative("WaveStartProtectionSeconds", player.WaveStartProtectionSeconds, problems);
 
+            if (!float.IsFinite(player.StickDeadZone) || player.StickDeadZone < 0f || player.StickDeadZone >= 1f)
+                problems.Add("StickDeadZone must be finite, at least 0 and less than 1.");
+
             if (string.IsNullOrWhiteSpace(player.Projectile.Id))
                 problems.Add("Projectile.Id must not be empty.");
 

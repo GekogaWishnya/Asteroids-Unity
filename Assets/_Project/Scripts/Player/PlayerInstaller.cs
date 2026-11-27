@@ -25,7 +25,8 @@ namespace Asteroids.Player
             Container.Bind<PlayerHealth>().AsSingle();
             Container.Bind<IPlayerHealth>().To<PlayerHealth>().FromResolve();
 
-            Container.Bind(typeof(ShipControlLoss), typeof(IShipControlLock)).To<ShipControlLoss>().AsSingle();
+            Container.Bind<ShipControlLoss>().AsSingle();
+            Container.Bind<IShipControlLock>().To<ShipControlLoss>().FromResolve();
             Container.Bind<IDamageable>().To<LoseControlOnHit>().AsSingle().WhenInjectedInto<ShipDefense>();
             Container.Bind<IDamageable>().To<PlayerHealth>().FromResolve().WhenInjectedInto<LoseControlOnHit>();
 

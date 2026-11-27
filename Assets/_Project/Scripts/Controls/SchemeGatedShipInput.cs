@@ -5,19 +5,19 @@ using Asteroids.Core;
 namespace Asteroids.Controls
 {
     /// <summary>
-    /// The ship's controls as <see cref="ShipInput"/>.
+    /// The ship's controls as read from the selected <see cref="IShipInputSource"/>.
     /// Does nothing unless <see cref="InputScheme.Gameplay"/> is active.
     /// </summary>
     public sealed class SchemeGatedShipInput : IMovementInput, IWeaponTriggers, IFrameTick, IDisposable
     {
-        private readonly ShipInput _shipInput;
+        private readonly IShipInputSource _shipInput;
         private readonly IInputSchemes _schemes;
         private readonly GameplayFireTrigger _primary;
         private readonly GameplayFireTrigger _alternate;
         private readonly IDisposable _subscription;
 
         /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-        public SchemeGatedShipInput(ShipInput shipInput, IInputSchemes schemes)
+        public SchemeGatedShipInput(IShipInputSource shipInput, IInputSchemes schemes)
         {
             _shipInput = shipInput ?? throw new ArgumentNullException(nameof(shipInput));
             _schemes = schemes ?? throw new ArgumentNullException(nameof(schemes));

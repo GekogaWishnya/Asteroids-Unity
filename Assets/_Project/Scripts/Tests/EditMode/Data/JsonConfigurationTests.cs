@@ -76,6 +76,35 @@ namespace Asteroids.Data.Tests
             Assert.That(asset.MaxHealth, Is.EqualTo(original));
         }
 
+        [Test]
+        public void DesignerEditReachesTheTouchDeadZone()
+        {
+            var configuration = Load("player.json", json => json.Replace("\"StickDeadZone\": 0.15", "\"StickDeadZone\": 0.5"));
+            Assert.That(configuration.Player.StickDeadZone, Is.EqualTo(0.5f));
+        }
+
+        [TestCase("-0.1")]
+        [TestCase("1")]
+        [TestCase("\"NaN\"")]
+        [TestCase("\"Infinity\"")]
+        [TestCase("null")]
+        public void InvalidTouchDeadZoneNamesItsSourceAndField(string value)
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => Load("player.json",
+                json => json.Replace("\"StickDeadZone\": 0.15", "\"StickDeadZone\": " + value)));
+            Assert.That(error.Message, Does.Contain("player.json"));
+            Assert.That(error.Message, Does.Contain("StickDeadZone"));
+        }
+
+        [Test]
+        public void MissingTouchDeadZoneStopsLoading()
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => Load("player.json",
+                json => json.Replace("  \"StickDeadZone\": 0.15,", "")));
+            Assert.That(error.Message, Does.Contain("StickDeadZone"));
+            Assert.That(error.Message, Does.Contain("player.json"));
+        }
+
         [TestCase("{ broken")]
         [TestCase("null")]
         [TestCase("{}")]

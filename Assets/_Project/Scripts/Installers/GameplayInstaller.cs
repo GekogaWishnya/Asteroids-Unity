@@ -25,6 +25,7 @@ using Asteroids.Weapons.Components;
 using Asteroids.World;
 using UnityEngine;
 using Zenject;
+using SimulatedApplication = UnityEngine.Device.Application;
 
 namespace Asteroids.Installers
 {
@@ -56,8 +57,10 @@ namespace Asteroids.Installers
             var enemyTypes = SelectConfiguredEnemies(configuration.Enemies, enemyCatalog);
             ValidateWaveEnemies(enemyTypes);
 
+            var controlMode = SimulatedApplication.isMobilePlatform ? ControlMode.Touch : ControlMode.Desktop;
+
             SimulationInstaller.Install(Container);
-            ControlsInstaller.Install(Container);
+            ControlsInstaller.Install(Container, controlMode, configuration.Player.StickDeadZone);
             CollisionInstaller.Install(Container);
             DamageInstaller.Install(Container);
             WorldInstaller.Install(Container);
@@ -70,8 +73,8 @@ namespace Asteroids.Installers
             SessionInstaller.Install(Container);
             EffectsInstaller.Install(Container);
 
-            Container.Bind(
-                typeof(IPoseViewRegistry), typeof(PoseViewSync)).To<PoseViewSync>().AsSingle();
+            Container.Bind<PoseViewSync>().AsSingle();
+            Container.Bind<IPoseViewRegistry>().To<PoseViewSync>().FromResolve();
             FrameScheduleInstaller.Install(Container);
 
             Container.Bind<ISimulationTime>().To<UnityTimeSource>().AsSingle();

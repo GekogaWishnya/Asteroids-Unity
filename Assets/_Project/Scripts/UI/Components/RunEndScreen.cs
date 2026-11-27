@@ -1,4 +1,5 @@
 using System;
+using Asteroids.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -18,19 +19,21 @@ namespace Asteroids.UI.Components
         [Tooltip("The content shown when the run has ended. Must not be this GameObject")]
         [SerializeField] private GameObject panel;
 
-        [Tooltip("Starts a new run. Selected when the panel appears")]
+        [Tooltip("Starts a new run. Selected on desktop when the panel appears")]
         [SerializeField] private Button replayButton;
 
         [Tooltip("Returns to the title screen")]
         [SerializeField] private Button mainMenuButton;
 
         private RunEndViewModel _viewModel;
+        private bool _useTouch;
         private IDisposable _subscription;
 
         [Inject]
-        private void Construct(RunEndViewModel viewModel)
+        private void Construct(RunEndViewModel viewModel, ControlMode controlMode)
         {
             _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _useTouch = controlMode == ControlMode.Touch;
             if (isActiveAndEnabled) Bind();
         }
 
@@ -39,6 +42,12 @@ namespace Asteroids.UI.Components
             ThrowIfMisconfigured();
 
             Unbind();
+            if (_useTouch)
+            {
+                replayButton.navigation = new Navigation { mode = Navigation.Mode.None };
+                mainMenuButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            }
+
             replayButton.onClick.AddListener(_viewModel.Replay);
             mainMenuButton.onClick.AddListener(_viewModel.ReturnToMainMenu);
             _subscription = _viewModel.IsVisible.Subscribe(Show);
@@ -78,7 +87,7 @@ namespace Asteroids.UI.Components
         private void Show(bool visible)
         {
             panel.SetActive(visible);
-            if (!visible) return;
+            if (!visible || _useTouch) return;
 
             var eventSystem = EventSystem.current;
             if (eventSystem) eventSystem.SetSelectedGameObject(replayButton.gameObject);

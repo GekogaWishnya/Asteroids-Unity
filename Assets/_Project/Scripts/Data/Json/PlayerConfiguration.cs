@@ -23,6 +23,9 @@ namespace Asteroids.Data.Json
         public float WaveStartProtectionSeconds { get; private set; }
 
         [JsonProperty(Required = Required.Always)]
+        public float StickDeadZone { get; private set; }
+
+        [JsonProperty(Required = Required.Always)]
         public float Thrust { get; private set; }
 
         [JsonProperty(Required = Required.Always)]

@@ -6,7 +6,7 @@ using Zenject;
 namespace Asteroids.Controls
 {
     /// <summary>The ship's controls over the legacy Input Manager.</summary>
-    public sealed class ShipInput : IMovementInput, IWeaponTriggers, IInitializable
+    public sealed class ShipInput : IShipInputSource, IInitializable
     {
         /// <summary>How far a fire axis must be pushed to count as held. Keys and buttons always read 1.</summary>
         public const float TriggerThreshold = 0.5f;
