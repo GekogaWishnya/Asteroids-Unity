@@ -1,0 +1,35 @@
+fileFormatVersion: 2
+guid: 8812fe5fc4a142f3bd018cfdd3234135
+labels:
+- gvh
+- gvhp_exportpath-Plugins/tvOS/Firebase/libFirebaseCppAnalytics.xcframework/tvos-arm64_x86_64-simulator/libFirebaseCppAnalytics.a
+PluginImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  iconMap: {}
+  executionOrder: {}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 0
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+  - first:
+      Any: 
+    second:
+      enabled: 0
+      settings: {}
+  - first:
+      Editor: Editor
+    second:
+      enabled: 0
+      settings:
+        DefaultValueInitialized: true
+  - first:
+      tvOS: tvOS
+    second:
+      enabled: 1
+      settings: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

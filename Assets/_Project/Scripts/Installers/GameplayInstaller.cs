@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Asteroids.Analytics;
 using Asteroids.Collisions;
 using Asteroids.Common;
 using Asteroids.Controls;
@@ -72,6 +73,14 @@ namespace Asteroids.Installers
             WeaponsInstaller.Install(Container);
             SessionInstaller.Install(Container);
             EffectsInstaller.Install(Container);
+
+            Container.Bind<RunAnalyticsTracker>().AsSingle()
+                .WithArguments(levelConfig.name, worldConfig.WorldId);
+            Container.Bind<IInitializable>().To<RunAnalyticsTracker>().FromResolve();
+            Container.Bind<IDisposable>().To<RunAnalyticsTracker>().FromResolve();
+            Container.BindInterfacesTo<RunAnalyticsRegistration>().AsSingle();
+            Container.BindExecutionOrder<RunAnalyticsTracker>(-10);
+            Container.BindExecutionOrder<RunAnalyticsRegistration>(-9);
 
             Container.Bind<PoseViewSync>().AsSingle();
             Container.Bind<IPoseViewRegistry>().To<PoseViewSync>().FromResolve();

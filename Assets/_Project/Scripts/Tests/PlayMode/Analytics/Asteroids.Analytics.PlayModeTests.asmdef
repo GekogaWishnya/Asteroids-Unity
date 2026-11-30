@@ -1,0 +1,9 @@
+{
+    "name": "Asteroids.Analytics.PlayModeTests",
+    "rootNamespace": "Asteroids.Analytics.PlayModeTests",
+    "references": ["Asteroids.Core", "Zenject", "UnityEngine.TestRunner"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll", "Zenject-usage.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

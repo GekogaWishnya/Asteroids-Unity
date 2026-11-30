@@ -1,3 +1,5 @@
+using Asteroids.Analytics;
+using Asteroids.Simulation;
 using Zenject;
 
 namespace Asteroids.Installers
@@ -6,13 +8,22 @@ namespace Asteroids.Installers
     {
         public override void InstallBindings()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            UnityEngine.Application.targetFrameRate = 60;
+#endif
+
             SignalBusInstaller.Install(Container);
-            InstallSignals();
-        }
-        
-        private void InstallSignals()
-        {
-            
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Container.Bind<IAnalyticsBackend>().To<FirebaseAnalyticsBackend>().AsSingle();
+#else
+            Container.Bind<IAnalyticsBackend>().To<LoggingAnalyticsBackend>().AsSingle();
+#endif
+
+            Container.Bind<BufferedRunAnalytics>().AsSingle().WithArguments(new UnityErrorLog());
+            Container.Bind<IRunAnalyticsSink>().To<BufferedRunAnalytics>().FromResolve();
+            Container.Bind<IInitializable>().To<BufferedRunAnalytics>().FromResolve();
+            Container.Bind<System.IDisposable>().To<BufferedRunAnalytics>().FromResolve();
         }
     }
 }

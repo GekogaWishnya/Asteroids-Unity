@@ -1,0 +1,2 @@
+{"name":"Asteroids.Analytics.Tests","rootNamespace":"Asteroids.Analytics.Tests","references":["Asteroids.Analytics","Asteroids.Core","Asteroids.Common","Asteroids.Session","Asteroids.Simulation","Asteroids.Installers","Asteroids.Core.IConfigs","UniTask","Zenject","UnityEngine.TestRunner"],"includePlatforms":["Editor"],"overrideReferences":true,"precompiledReferences":["nunit.framework.dll","Zenject-usage.dll"],"autoReferenced":false,"defineConstraints":["UNITY_INCLUDE_TESTS"]}
+
