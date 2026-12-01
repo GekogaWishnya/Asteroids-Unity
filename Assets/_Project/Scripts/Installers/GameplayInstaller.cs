@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Asteroids.Analytics;
+using Asteroids.Advertising;
 using Asteroids.Collisions;
 using Asteroids.Common;
 using Asteroids.Controls;
@@ -74,6 +75,9 @@ namespace Asteroids.Installers
             SessionInstaller.Install(Container);
             EffectsInstaller.Install(Container);
 
+            Container.BindInterfacesAndSelfTo<BetweenRunAds>().AsSingle();
+            Container.BindExecutionOrder<BetweenRunAds>(-11);
+
             Container.Bind<RunAnalyticsTracker>().AsSingle()
                 .WithArguments(levelConfig.name, worldConfig.WorldId);
             Container.Bind<IInitializable>().To<RunAnalyticsTracker>().FromResolve();
@@ -136,10 +140,12 @@ namespace Asteroids.Installers
         {
             var configured = new HashSet<EnemyTypeDefinition>(enemyTypes);
             foreach (var type in levelConfig.ReferencedTypes)
+            {
                 if (type && !configured.Contains(type))
                     throw new InvalidOperationException(
                         $"Level '{levelConfig.name}' references enemy '{type.name}' without a matching configured " +
                         $"asset in Resources/EnemyDefinitions and enemies.json.");
+            }
         }
 
         private void ValidateLoadout(PlayerConfiguration configuration, WeaponDefinition[] weapons)

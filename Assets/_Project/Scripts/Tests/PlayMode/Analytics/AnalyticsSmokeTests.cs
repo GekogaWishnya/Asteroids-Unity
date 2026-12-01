@@ -18,7 +18,10 @@ namespace Asteroids.Analytics.PlayModeTests
             var events = new List<string>();
             void Record(string message, string trace, LogType type)
             {
-                if (message.StartsWith("level_start ") || message.StartsWith("level_end ")) events.Add(message);
+                if (message.StartsWith("level_start ") || message.StartsWith("level_end "))
+                {
+                    events.Add(message);
+                }
             }
             Application.logMessageReceived += Record;
             try
@@ -53,7 +56,10 @@ namespace Asteroids.Analytics.PlayModeTests
                 Assert.That(events.Count, Is.EqualTo(5));
                 Assert.That(events.Last(), Does.Contain("outcome=victory"));
             }
-            finally { Application.logMessageReceived -= Record; }
+            finally
+            {
+                Application.logMessageReceived -= Record;
+            }
         }
     }
 }

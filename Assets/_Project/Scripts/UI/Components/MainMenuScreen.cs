@@ -29,7 +29,9 @@ namespace Asteroids.UI.Components
             eventSystem.firstSelectedGameObject = null;
             eventSystem.sendNavigationEvents = false;
             foreach (var button in GetComponentsInChildren<Button>(true))
+            {
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
+            }
         }
 
         public void Play() => _viewModel.Play();

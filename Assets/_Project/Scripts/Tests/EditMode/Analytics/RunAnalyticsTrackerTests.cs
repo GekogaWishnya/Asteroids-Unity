@@ -27,7 +27,9 @@ namespace Asteroids.Analytics.Tests
             var sink = new RecordingSink();
             using var tracker = Tracker(session, sink);
             tracker.Initialize();
-            tracker.Tick(0.02f); tracker.Tick(0.02f); tracker.Tick(0.02f);
+            tracker.Tick(0.02f);
+            tracker.Tick(0.02f);
+            tracker.Tick(0.02f);
             session.IsPaused = true;
             tracker.Tick(1f);
             var result = new RunResult(RunOutcome.Victory, 125, 2, 3);
@@ -78,10 +80,13 @@ namespace Asteroids.Analytics.Tests
             var loop = new Loop();
             using var tracker = Tracker(new Session(), new RecordingSink());
             var registration = new RunAnalyticsRegistration(loop, tracker);
-            registration.Initialize(); registration.Initialize();
+            registration.Initialize();
+            registration.Initialize();
             Assert.That(loop.Count, Is.EqualTo(1));
             Assert.That(loop.Phase, Is.EqualTo(SimulationPhase.Input));
-            registration.Dispose(); registration.Dispose(); registration.Initialize();
+            registration.Dispose();
+            registration.Dispose();
+            registration.Initialize();
             Assert.That(loop.Disposals, Is.EqualTo(1));
             Assert.That(loop.Count, Is.EqualTo(1));
         }
@@ -89,9 +94,24 @@ namespace Asteroids.Analytics.Tests
         [Test]
         public void Constructor_RejectsMissingDependenciesAndIdentity()
         {
-            Assert.Throws<ArgumentNullException>(() => new RunAnalyticsTracker(null, new RecordingSink(), new Errors(), "l", "w"));
-            Assert.Throws<ArgumentNullException>(() => new RunAnalyticsTracker(new Session(), null, new Errors(), "l", "w"));
-            Assert.Throws<ArgumentNullException>(() => new RunAnalyticsTracker(new Session(), new RecordingSink(), null, "l", "w"));
+            Assert.Throws<ArgumentNullException>(() => new RunAnalyticsTracker(
+                null,
+                new RecordingSink(),
+                new Errors(),
+                "l",
+                "w"));
+            Assert.Throws<ArgumentNullException>(() => new RunAnalyticsTracker(
+                new Session(),
+                null,
+                new Errors(),
+                "l",
+                "w"));
+            Assert.Throws<ArgumentNullException>(() => new RunAnalyticsTracker(
+                new Session(),
+                new RecordingSink(),
+                null,
+                "l",
+                "w"));
             Assert.Throws<ArgumentException>(() => Tracker(new Session(), new RecordingSink(), " "));
         }
 
@@ -113,7 +133,13 @@ namespace Asteroids.Analytics.Tests
         {
             public int Count;
             public bool Throws;
-            public void Report(Exception failure, string context) { Count++; if (Throws) throw failure; }
+
+            public void Report(Exception failure, string context)
+            {
+                Count++;
+                if (Throws)
+                    throw failure;
+            }
         }
 
         internal sealed class RecordingSink : IRunAnalyticsSink
@@ -121,25 +147,43 @@ namespace Asteroids.Analytics.Tests
             public readonly List<bool> Starts = new();
             public readonly List<RunResult> Results = new();
             public readonly List<double> Durations = new();
-            public string Level, World;
+            public string Level;
+            public string World;
+
             public void Started(string levelName, string worldId, bool isReplay)
-            { Level = levelName; World = worldId; Starts.Add(isReplay); }
+            {
+                Level = levelName;
+                World = worldId;
+                Starts.Add(isReplay);
+            }
+
             public void Ended(string levelName, string worldId, RunResult result, double durationSeconds)
-            { Results.Add(result); Durations.Add(durationSeconds); }
+            {
+                Results.Add(result);
+                Durations.Add(durationSeconds);
+            }
         }
 
         private sealed class ThrowingSink : IRunAnalyticsSink
         {
             public void Started(string levelName, string worldId, bool isReplay) => throw new Exception("send failed");
-            public void Ended(string levelName, string worldId, RunResult result, double durationSeconds) => throw new Exception("send failed");
+            public void Ended(string levelName, string worldId, RunResult result, double durationSeconds) =>
+                throw new Exception("send failed");
         }
 
         private sealed class Loop : ISimulationLoop
         {
-            public int Count, Disposals;
+            public int Count;
+            public int Disposals;
             public SimulationPhase Phase;
+
             public IDisposable Register(SimulationPhase phase, ISimulationStep step)
-            { Count++; Phase = phase; return new Handle(this); }
+            {
+                Count++;
+                Phase = phase;
+                return new Handle(this);
+            }
+
             private sealed class Handle : IDisposable
             {
                 private readonly Loop _owner;

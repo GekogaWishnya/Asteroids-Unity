@@ -32,7 +32,8 @@ namespace Asteroids.Analytics
         {
             RequireReady();
             FirebaseAnalytics.LogEvent("level_start",
-                new Parameter("level_name", levelName), new Parameter("world_id", worldId),
+                new Parameter("level_name", levelName),
+                new Parameter("world_id", worldId),
                 new Parameter("start_source", isReplay ? "replay" : "initial"));
         }
 
@@ -42,7 +43,8 @@ namespace Asteroids.Analytics
             var victory = result.Outcome == RunOutcome.Victory;
 
             FirebaseAnalytics.LogEvent("level_end",
-                new Parameter("level_name", levelName), new Parameter("world_id", worldId),
+                new Parameter("level_name", levelName),
+                new Parameter("world_id", worldId),
                 new Parameter("success", victory ? "true" : "false"),
                 new Parameter("outcome", victory ? "victory" : "defeat"),
                 new Parameter("score", (long)result.Score),

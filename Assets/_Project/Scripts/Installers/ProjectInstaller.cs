@@ -1,4 +1,8 @@
 using Asteroids.Analytics;
+using Asteroids.Advertising;
+using Asteroids.Common;
+using Asteroids.Core.IConfigs;
+using Asteroids.Data.Json;
 using Asteroids.Simulation;
 using Zenject;
 
@@ -14,9 +18,28 @@ namespace Asteroids.Installers
 
             SignalBusInstaller.Install(Container);
 
+            var advertising = AdvertisingConfigurationLoader.LoadResources();
+            var errors = new UnityErrorLog();
+            Container.Bind<IAdvertisingConfig>().FromInstance(advertising);
+            Container.Bind<CompletedRunAdCounter>().AsSingle();
+            Container.Bind<IErrorLog>().FromInstance(errors);
+            Container.Bind<ApplicationActivity>().FromNewComponentOnNewGameObject()
+                .WithGameObjectName("ApplicationActivity").UnderTransform(transform).AsSingle();
+            Container.Bind<IApplicationActivity>().To<ApplicationActivity>().FromResolve();
+
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (advertising.Enabled)
+            {
+                Container.BindInterfacesAndSelfTo<AdMobInterstitialAds>().AsSingle();
+            }
+            else
+            {
+                Container.Bind<IInterstitialAds>().To<SimulatedInterstitialAds>().AsSingle();
+            }
+            
             Container.Bind<IAnalyticsBackend>().To<FirebaseAnalyticsBackend>().AsSingle();
 #else
+            Container.Bind<IInterstitialAds>().To<SimulatedInterstitialAds>().AsSingle();
             Container.Bind<IAnalyticsBackend>().To<LoggingAnalyticsBackend>().AsSingle();
 #endif
 

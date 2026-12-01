@@ -29,7 +29,10 @@ namespace Asteroids.Analytics.Tests
                 Assert.That(new DiContainer(project).Resolve<IRunAnalyticsSink>(), Is.SameAs(sink));
                 ((IDisposable)sink).Dispose();
             }
-            finally { UnityEngine.Object.DestroyImmediate(root); }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         [Test]
@@ -37,18 +40,31 @@ namespace Asteroids.Analytics.Tests
         {
             var backend = new BufferedRunAnalyticsTests.Backend();
             using var sink = new BufferedRunAnalytics(backend, new RunAnalyticsTrackerTests.Errors());
-            sink.Initialize(); backend.Ready.TrySetResult();
+            sink.Initialize();
+            backend.Ready.TrySetResult();
             var old = new RunAnalyticsTrackerTests.Session();
-            using (var tracker = new RunAnalyticsTracker(old, sink, new RunAnalyticsTrackerTests.Errors(), "old", "world"))
+            using (var tracker = new RunAnalyticsTracker(
+                old,
+                sink,
+                new RunAnalyticsTrackerTests.Errors(),
+                "old",
+                "world"))
             {
                 tracker.Initialize();
             }
-            old.Finish(RunOutcome.Defeat); old.Restart();
+            old.Finish(RunOutcome.Defeat);
+            old.Restart();
             var current = new RunAnalyticsTrackerTests.Session();
             var loop = new SimulationLoop(new Time(), new RunAnalyticsTrackerTests.Errors());
-            using var next = new RunAnalyticsTracker(current, sink, new RunAnalyticsTrackerTests.Errors(), "next", "world");
+            using var next = new RunAnalyticsTracker(
+                current,
+                sink,
+                new RunAnalyticsTrackerTests.Errors(),
+                "next",
+                "world");
             using var registration = new RunAnalyticsRegistration(loop, next);
-            next.Initialize(); registration.Initialize();
+            next.Initialize();
+            registration.Initialize();
             using var terminal = loop.Register(SimulationPhase.Collision, new Finish(current));
             loop.Tick();
             Assert.That(backend.Events.Count, Is.EqualTo(3));
@@ -58,11 +74,17 @@ namespace Asteroids.Analytics.Tests
             Assert.That(backend.LastDuration, Is.EqualTo(0.02).Within(0.00001));
         }
 
-        private sealed class Time : ISimulationTime { public float DeltaTime => 0.02f; }
+        private sealed class Time : ISimulationTime
+        {
+            public float DeltaTime => 0.02f;
+        }
+
         private sealed class Finish : ISimulationStep
         {
             private readonly IGameSession _session;
+
             public Finish(IGameSession session) => _session = session;
+
             public void Tick(float deltaTime) => _session.Finish(RunOutcome.Defeat);
         }
     }

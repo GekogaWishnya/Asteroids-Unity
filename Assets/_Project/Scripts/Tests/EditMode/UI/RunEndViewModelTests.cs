@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Asteroids.Advertising;
+using Cysharp.Threading.Tasks;
 using Asteroids.Common;
 using Asteroids.Core;
 using Asteroids.Core.IConfigs;
@@ -58,6 +61,36 @@ namespace Asteroids.UI.Tests
         private FakeSession _session;
         private TestScreenConfig _config;
         private FakeNavigation _navigation;
+        private ControlledAds _ads;
+        private Activity _activity;
+        private Errors _errors;
+
+        private sealed class ControlledAds : IBetweenRunAds
+        {
+            public UniTaskCompletionSource Pending;
+            public bool Throws;
+            public int Calls;
+            public UniTask BeforeReplayAsync(CancellationToken cancellationToken)
+            {
+                Calls++;
+                if (Throws) throw new InvalidOperationException("ad failed");
+                return Pending == null ? UniTask.CompletedTask : Pending.Task.AttachExternalCancellation(cancellationToken);
+            }
+        }
+
+        private sealed class Activity : IApplicationActivity
+        {
+            public UniTaskCompletionSource Pending;
+            public bool IsActive => Pending == null;
+            public UniTask WaitUntilActiveAsync(CancellationToken cancellationToken) =>
+                Pending == null ? UniTask.CompletedTask : Pending.Task.AttachExternalCancellation(cancellationToken);
+        }
+
+        private sealed class Errors : IErrorLog
+        {
+            public int Count;
+            public void Report(Exception failure, string context) => Count++;
+        }
 
         [SetUp]
         public void SetUp()
@@ -65,9 +98,12 @@ namespace Asteroids.UI.Tests
             _session = new FakeSession();
             _config = new TestScreenConfig();
             _navigation = new FakeNavigation();
+            _ads = new ControlledAds();
+            _activity = new Activity();
+            _errors = new Errors();
         }
 
-        private RunEndViewModel Create() => new(_session, _config, _navigation);
+        private RunEndViewModel Create() => new(_session, _config, _navigation, _ads, _activity, _errors);
 
         private void End(RunOutcome outcome, int score = 0, int cleared = 0, int total = 5) =>
             _session.StateSource.Value = RunState.Ended(new RunResult(outcome, score, cleared, total));
@@ -75,9 +111,116 @@ namespace Asteroids.UI.Tests
         [Test]
         public void Constructor_NullArguments_Throw()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(null, _config, _navigation));
-            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(_session, null, _navigation));
-            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(_session, _config, null));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(
+                null,
+                _config,
+                _navigation,
+                _ads,
+                _activity,
+                _errors));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(
+                _session,
+                null,
+                _navigation,
+                _ads,
+                _activity,
+                _errors));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(
+                _session,
+                _config,
+                null,
+                _ads,
+                _activity,
+                _errors));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(
+                _session,
+                _config,
+                _navigation,
+                null,
+                _activity,
+                _errors));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(
+                _session,
+                _config,
+                _navigation,
+                _ads,
+                null,
+                _errors));
+            Assert.Throws<ArgumentNullException>(() => _ = new RunEndViewModel(
+                _session,
+                _config,
+                _navigation,
+                _ads,
+                _activity,
+                null));
+        }
+
+        [Test]
+        public void Replay_PendingAd_GuardsBothActionsAndRestartsAfterClose()
+        {
+            _ads.Pending = new UniTaskCompletionSource();
+            using var vm = Create();
+            End(RunOutcome.Victory);
+            vm.Replay();
+            vm.Replay();
+            vm.ReturnToMainMenu();
+            Assert.That(vm.IsBusy.Value, Is.True);
+            Assert.That(_session.Restarts, Is.Zero);
+            Assert.That(_navigation.Returns, Is.Zero);
+            Assert.That(_ads.Calls, Is.EqualTo(1));
+            _ads.Pending.TrySetResult();
+            Assert.That(_session.Restarts, Is.EqualTo(1));
+            Assert.That(vm.IsBusy.Value, Is.False);
+        }
+
+        [Test]
+        public void Replay_DisposedWhileAdPending_NeverRestarts()
+        {
+            _ads.Pending = new UniTaskCompletionSource();
+            var vm = Create();
+            End(RunOutcome.Defeat);
+            vm.Replay();
+            vm.Dispose();
+            _ads.Pending.TrySetResult();
+            Assert.That(_session.Restarts, Is.Zero);
+        }
+
+        [Test]
+        public void Replay_ClosedAd_WaitsForForegroundAndCanReplayAnotherRun()
+        {
+            _activity.Pending = new UniTaskCompletionSource();
+            using var vm = Create();
+            End(RunOutcome.Defeat);
+            vm.Replay();
+            Assert.That(_session.Restarts, Is.Zero);
+            Assert.That(vm.IsBusy.Value, Is.True);
+            var foreground = _activity.Pending;
+            _activity.Pending = null;
+            foreground.TrySetResult();
+            Assert.That(_session.Restarts, Is.EqualTo(1));
+            End(RunOutcome.Victory);
+            vm.Replay();
+            Assert.That(_session.Restarts, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Replay_ThrowingAdapter_ReportsAndStillRestarts()
+        {
+            _ads.Throws = true;
+            using var vm = Create();
+            End(RunOutcome.Defeat);
+            vm.Replay();
+            Assert.That(_errors.Count, Is.EqualTo(1));
+            Assert.That(_session.Restarts, Is.EqualTo(1));
+            Assert.That(vm.IsBusy.Value, Is.False);
+        }
+
+        [Test]
+        public void Replay_WhileHidden_DoesNotRequestAnAd()
+        {
+            using var vm = Create();
+            vm.Replay();
+            Assert.That(_ads.Calls, Is.Zero);
         }
 
         [Test]
@@ -171,7 +314,10 @@ namespace Asteroids.UI.Tests
             var titleWhenShown = new List<string>();
             viewModel.IsVisible.Subscribe(visible =>
             {
-                if (visible) titleWhenShown.Add(viewModel.Title.Value);
+                if (visible)
+                {
+                    titleWhenShown.Add(viewModel.Title.Value);
+                }
             });
 
             End(RunOutcome.Victory, score: 2);

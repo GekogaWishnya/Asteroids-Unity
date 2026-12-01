@@ -20,7 +20,9 @@ namespace Asteroids.Analytics
         public void Initialize()
         {
             if (!_disposed && _registration == null)
+            {
                 _registration = _loop.Register(SimulationPhase.Input, _tracker);
+            }
         }
 
         public void Dispose()

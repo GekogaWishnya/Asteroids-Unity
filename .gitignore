@@ -87,6 +87,23 @@ mono_crash.*
 *.unitypackage
 *.unitypackage.meta
 *.app
+*.apk.meta
+*.apk.idsig
+*.aab.meta
+*.app.meta
+
+# Unity player debug symbols and generated backup folders
+*.symbols.zip
+*.symbols.zip.meta
+*_BurstDebugInformation_DoNotShip/
+*_BurstDebugInformation_DoNotShip.meta
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BackUpThisFolder_ButDontShipItWithYourGame.meta
+
+# Local Android SDK paths and generated test reports
+local.properties
+/[Tt]est[Rr]esults/
+/[Tt]est[Rr]esults*.xml
 
 # Crashlytics generated file
 crashlytics-build.properties

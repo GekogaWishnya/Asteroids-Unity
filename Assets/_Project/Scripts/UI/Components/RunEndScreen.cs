@@ -28,13 +28,17 @@ namespace Asteroids.UI.Components
         private RunEndViewModel _viewModel;
         private bool _useTouch;
         private IDisposable _subscription;
+        private IDisposable _busySubscription;
 
         [Inject]
         private void Construct(RunEndViewModel viewModel, ControlMode controlMode)
         {
             _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             _useTouch = controlMode == ControlMode.Touch;
-            if (isActiveAndEnabled) Bind();
+            if (isActiveAndEnabled)
+            {
+                Bind();
+            }
         }
 
         private void Bind()
@@ -51,6 +55,7 @@ namespace Asteroids.UI.Components
             replayButton.onClick.AddListener(_viewModel.Replay);
             mainMenuButton.onClick.AddListener(_viewModel.ReturnToMainMenu);
             _subscription = _viewModel.IsVisible.Subscribe(Show);
+            _busySubscription = _viewModel.IsBusy.Subscribe(SetBusy);
         }
 
         private void ThrowIfMisconfigured()
@@ -70,7 +75,10 @@ namespace Asteroids.UI.Components
 
         private void OnEnable()
         {
-            if (_viewModel != null) Bind();
+            if (_viewModel != null)
+            {
+                Bind();
+            }
         }
 
         private void OnDisable() => Unbind();
@@ -79,9 +87,17 @@ namespace Asteroids.UI.Components
         {
             _subscription?.Dispose();
             _subscription = null;
+            _busySubscription?.Dispose();
+            _busySubscription = null;
             if (_viewModel == null) return;
-            if (replayButton) replayButton.onClick.RemoveListener(_viewModel.Replay);
-            if (mainMenuButton) mainMenuButton.onClick.RemoveListener(_viewModel.ReturnToMainMenu);
+            if (replayButton)
+            {
+                replayButton.onClick.RemoveListener(_viewModel.Replay);
+            }
+            if (mainMenuButton)
+            {
+                mainMenuButton.onClick.RemoveListener(_viewModel.ReturnToMainMenu);
+            }
         }
 
         private void Show(bool visible)
@@ -90,7 +106,16 @@ namespace Asteroids.UI.Components
             if (!visible || _useTouch) return;
 
             var eventSystem = EventSystem.current;
-            if (eventSystem) eventSystem.SetSelectedGameObject(replayButton.gameObject);
+            if (eventSystem)
+            {
+                eventSystem.SetSelectedGameObject(replayButton.gameObject);
+            }
+        }
+
+        private void SetBusy(bool busy)
+        {
+            replayButton.interactable = !busy;
+            mainMenuButton.interactable = !busy;
         }
     }
 }

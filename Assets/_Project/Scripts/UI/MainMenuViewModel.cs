@@ -15,13 +15,19 @@ namespace Asteroids.UI
         /// <summary>Starts the default level.</summary>
         public void Play()
         {
-            if (!_leaving) _leaving = _navigation.TryStartGame();
+            if (!_leaving)
+            {
+                _leaving = _navigation.TryStartGame();
+            }
         }
 
         /// <summary>Requests the app to quit.</summary>
         public void Quit()
         {
-            if (!_leaving) _navigation.Quit();
+            if (!_leaving)
+            {
+                _navigation.Quit();
+            }
         }
     }
 }

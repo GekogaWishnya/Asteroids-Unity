@@ -73,7 +73,10 @@ namespace Asteroids.Analytics
             {
                 if (state.Phase == RunPhase.Playing)
                 {
-                    if (!_active) StartRun();
+                    if (!_active)
+                    {
+                        StartRun();
+                    }
                 }
                 else if (_active && state.HasResult)
                 {
