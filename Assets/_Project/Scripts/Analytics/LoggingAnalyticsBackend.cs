@@ -12,26 +12,26 @@ namespace Asteroids.Analytics
 
         public void Started(string levelName, string worldId, bool isReplay) =>
             Debug.Log(
-                $"level_start level_name={levelName} " +
-                $"world_id={worldId} " +
-                $"start_source={(isReplay ? "replay" : "initial")}"
+                $"{RunAnalyticsSchema.LevelStart} {RunAnalyticsSchema.LevelName}={levelName} " +
+                $"{RunAnalyticsSchema.WorldId}={worldId} " +
+                $"{RunAnalyticsSchema.StartSource}={(isReplay ? RunAnalyticsSchema.Replay : RunAnalyticsSchema.Initial)}"
             );
 
         public void Ended(string levelName, string worldId, RunResult result, double durationSeconds)
         {
             var victory = result.Outcome == RunOutcome.Victory;
-            var success = victory ? "true" : "false";
-            var outcome = victory ? "victory" : "defeat";
+            var success = victory ? RunAnalyticsSchema.True : RunAnalyticsSchema.False;
+            var outcome = victory ? RunAnalyticsSchema.Victory : RunAnalyticsSchema.Defeat;
             var duration = durationSeconds.ToString(CultureInfo.InvariantCulture);
 
             var message =
-                $"level_end level_name={levelName} " +
-                $"world_id={worldId} " +
-                $"success={success} " +
-                $"outcome={outcome} " +
-                $"score={result.Score} " +
-                $"waves_cleared={result.WavesCleared} " +
-                $"duration_seconds={duration}";
+                $"{RunAnalyticsSchema.LevelEnd} {RunAnalyticsSchema.LevelName}={levelName} " +
+                $"{RunAnalyticsSchema.WorldId}={worldId} " +
+                $"{RunAnalyticsSchema.Success}={success} " +
+                $"{RunAnalyticsSchema.Outcome}={outcome} " +
+                $"{RunAnalyticsSchema.Score}={result.Score} " +
+                $"{RunAnalyticsSchema.WavesCleared}={result.WavesCleared} " +
+                $"{RunAnalyticsSchema.DurationSeconds}={duration}";
 
             Debug.Log(message);
         }

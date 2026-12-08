@@ -5,9 +5,12 @@ namespace Asteroids.UI
 {
     public sealed class UnityMenuNavigation : IMenuNavigation
     {
-        public bool TryStartGame() => TryLoadScene("GameplayScene");
+        private const string GameplaySceneName = "GameplayScene";
+        private const string MainMenuSceneName = "MainMenuScene";
 
-        public bool TryOpenMainMenu() => TryLoadScene("MainMenuScene");
+        public bool TryStartGame() => TryLoadScene(GameplaySceneName);
+
+        public bool TryOpenMainMenu() => TryLoadScene(MainMenuSceneName);
 
         public void Quit() => Application.Quit();
 

@@ -4,12 +4,10 @@ using Asteroids.Core;
 
 namespace Asteroids.Simulation
 {
-    /// <summary>
-    /// Runs one simulation tick per rendered frame with a single clamped delta time, shared by every step.
-    /// </summary>
+    /// <summary>Simulates each frame in set substeps, including the remaining frame time.</summary>
     public sealed class SimulationLoop : ISimulationLoop, ISimulationControl, IFrameTick
     {
-        /// <summary>Longest time a single tick may simulate in seconds.</summary>
+        /// <summary>Longest time a single substep may simulate in seconds.</summary>
         private const float MaxDeltaTime = 1f / 20f;
 
         /// <summary>
@@ -64,10 +62,31 @@ namespace Asteroids.Simulation
             if (IsPaused) return;
             if (_isTicking) throw new InvalidOperationException("A simulation tick is already running.");
 
-            var deltaTime = Math.Min(_time.DeltaTime, MaxDeltaTime);
-            if (!(deltaTime > 0f)) return;
+            var frameTime = _time.DeltaTime;
+            if (!(frameTime > 0f)) return;
+
+            if (float.IsInfinity(frameTime))
+                throw new InvalidOperationException("The simulation frame time must be finite.");
 
             _isTicking = true;
+            try
+            {
+                double remaining = frameTime;
+                while (remaining > 0d && !IsPaused)
+                {
+                    var deltaTime = (float)Math.Min(remaining, MaxDeltaTime);
+                    RunSubstep(deltaTime);
+                    remaining -= deltaTime;
+                }
+            }
+            finally
+            {
+                _isTicking = false;
+            }
+        }
+
+        private void RunSubstep(float deltaTime)
+        {
             _elapsed += deltaTime;
             foreach (var phase in _phases) phase.Lock();
             try
@@ -82,7 +101,6 @@ namespace Asteroids.Simulation
             finally
             {
                 foreach (var phase in _phases) Unlock(phase);
-                _isTicking = false;
             }
         }
 

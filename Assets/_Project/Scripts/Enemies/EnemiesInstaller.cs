@@ -4,7 +4,7 @@ using Zenject;
 namespace Asteroids.Enemies
 {
     /// <summary>
-    /// Binds <see cref="IEnemyData"/> and the spawners of every kind of enemy.
+    /// Binds <see cref="IEnemySpawnerRegistry"/> and the spawners of every kind of enemy.
     /// Requires the host installer to bind <see cref="Asteroids.Core.IConfigs.IAsteroidConfig"/>,
     /// <see cref="Asteroids.Core.IConfigs.IUfoConfig"/>, <see cref="IPlayerTarget"/>,
     /// <see cref="IEnemyViewFactory"/>, <see cref="Asteroids.Common.IRandom"/>,
@@ -33,7 +33,7 @@ namespace Asteroids.Enemies
                 .FromMethodMultiple(context => context.Container.Resolve<UfoSpawnerBuilder>().Spawners)
                 .AsCached();
 
-            Container.Bind<IEnemyData>().To<EnemyData>().AsSingle();
+            Container.Bind<IEnemySpawnerRegistry>().To<EnemySpawnerRegistry>().AsSingle();
 
             Container.Bind<IRestartable>().To<DespawnEnemiesOnRestart>().AsSingle();
         }

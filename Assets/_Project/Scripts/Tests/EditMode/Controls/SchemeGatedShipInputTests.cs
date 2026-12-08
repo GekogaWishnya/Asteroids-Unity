@@ -18,7 +18,7 @@ namespace Asteroids.Controls.Tests
         private SchemeGatedShipInput _input;
 
         private IFireInput Fire => _input.For(WeaponSlot.Primary);
-        private IFireInput AltFire => _input.For(WeaponSlot.Alternate);
+        private IFireInput AlternateFire => _input.For(WeaponSlot.Alternate);
 
         [SetUp]
         public void SetUp()
@@ -65,13 +65,13 @@ namespace Asteroids.Controls.Tests
             _axes[ShipInputAxes.Turn] = 1f;
             _axes[ShipInputAxes.Thrust] = 1f;
             _axes[ShipInputAxes.Fire] = 1f;
-            _axes[ShipInputAxes.AltFire] = 1f;
+            _axes[ShipInputAxes.AlternateFire] = 1f;
             _input.Tick();
 
             Assert.That(_input.Turn, Is.Zero);
             Assert.That(_input.Thrust, Is.Zero);
             Assert.That(Fire.IsFiring, Is.False);
-            Assert.That(AltFire.IsFiring, Is.False);
+            Assert.That(AlternateFire.IsFiring, Is.False);
         }
 
         [Test]
@@ -144,10 +144,10 @@ namespace Asteroids.Controls.Tests
             _axes[ShipInputAxes.Fire] = 1f;
             _schemes.Activate(InputScheme.Gameplay);
             _input.Tick();
-            _axes[ShipInputAxes.AltFire] = 1f;
+            _axes[ShipInputAxes.AlternateFire] = 1f;
 
             Assert.That(Fire.IsFiring, Is.False);
-            Assert.That(AltFire.IsFiring, Is.True);
+            Assert.That(AlternateFire.IsFiring, Is.True);
         }
 
         /// <summary>Holding thrust through a restart is harmless, so movement is not release-gated.</summary>

@@ -2,15 +2,14 @@ using Asteroids.Core.IConfigs;
 
 namespace Asteroids.Core
 {
-    /// <summary>Everything the rest of the game needs to know about enemies.</summary>
-    public interface IEnemyData
+    public interface IEnemySpawnerRegistry
     {
         /// <summary>
-        /// Enemies that were spawned and have not been destroyed or removed yet, split children included.
+        /// Enemies that were spawned and have not been destroyed or removed yet. Split children are included.
         /// </summary>
         int AliveCount { get; }
 
-        /// <summary>Whether a spawner for <paramref name="type"/> is registered.</summary>
+        /// <summary>Is a spawner for <paramref name="type"/> registered.</summary>
         bool CanSpawn(EnemyTypeId type);
 
         /// <exception cref="System.InvalidOperationException">No spawner is registered for <paramref name="type"/>.</exception>

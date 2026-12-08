@@ -8,6 +8,15 @@ namespace Asteroids.UI
 {
     public sealed class LaserViewModel : IDisposable
     {
+        private const float EmptyEnergyFraction = 0f;
+        private const float FullEnergyFraction = 1f;
+        private const double PercentPerUnit = 100.0;
+        private const float NoRemainingSeconds = 0f;
+        private const float MaxDisplayedSeconds = 1e6f;
+        private const double TenthsPerSecond = 10.0;
+        private const double MinimumRemainingTenths = 1.0;
+        private const int NoRemainingTenths = 0;
+
         private readonly ILaserHudConfig _config;
         private readonly ObservableValue<string> _energyText;
         private readonly ObservableValue<string> _refillText;
@@ -63,17 +72,20 @@ namespace Asteroids.UI
         }
 
         private static int ToPercent(float fraction) =>
-            (int)Math.Floor(Math.Clamp(fraction, 0f, 1f) * 100.0);
+            (int)Math.Floor(Math.Clamp(fraction, EmptyEnergyFraction, FullEnergyFraction) * PercentPerUnit);
 
         private static int ToTenths(float seconds) =>
-            seconds > 0f ? (int)Math.Max(1.0, Math.Ceiling(Math.Min(seconds, 1e6f) * 10.0)) : 0;
+            seconds > NoRemainingSeconds
+                ? (int)Math.Max(MinimumRemainingTenths,
+                    Math.Ceiling(Math.Min(seconds, MaxDisplayedSeconds) * TenthsPerSecond))
+                : NoRemainingTenths;
 
         private string FormatEnergy(int percent) =>
             string.Format(CultureInfo.InvariantCulture, _config.EnergyFormat, percent);
 
         private string FormatRefill(int tenths) =>
-            tenths == 0
+            tenths == NoRemainingTenths
                 ? _config.FullText
-                : string.Format(CultureInfo.InvariantCulture, _config.RefillFormat, tenths / 10.0);
+                : string.Format(CultureInfo.InvariantCulture, _config.RefillFormat, tenths / TenthsPerSecond);
     }
 }

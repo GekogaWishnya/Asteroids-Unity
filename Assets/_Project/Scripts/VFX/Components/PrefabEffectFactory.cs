@@ -1,4 +1,5 @@
 using System;
+using Asteroids.Pooling.Components;
 using Asteroids.Core.IConfigs;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -7,8 +8,7 @@ namespace Asteroids.VFX.Components
 {
     public sealed class PrefabEffectFactory : IEffectFactory
     {
-        private Transform _idleRoot;
-        private Transform _activeRoot;
+        private readonly PoolRoots _roots = new("Effect pool (idle)", "Effects");
 
         /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
         /// <exception cref="InvalidOperationException">
@@ -24,22 +24,12 @@ namespace Asteroids.VFX.Components
             var problems = definition.FindProblems();
             ConfigValidation.ThrowIfInvalid($"Particle effect '{definition.name}'", problems);
 
-            EnsureRoots();
+            _roots.EnsureCreated();
 
-            var instance = Object.Instantiate(definition.Prefab, _idleRoot);
+            var instance = Object.Instantiate(definition.Prefab, _roots.Idle);
             instance.name = definition.Prefab.name;
-            return new PooledParticleEffect(instance, _idleRoot, _activeRoot);
-        }
 
-        private void EnsureRoots()
-        {
-            if (_idleRoot && _activeRoot) return;
-
-            var idle = new GameObject("Effect pool (idle)");
-            idle.SetActive(false);
-            _idleRoot = idle.transform;
-
-            _activeRoot = new GameObject("Effects").transform;
+            return new PooledParticleEffect(instance, _roots.Idle, _roots.Active);
         }
     }
 }

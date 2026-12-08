@@ -24,10 +24,12 @@ namespace Asteroids.Session.Tests
 
         public RestartOrder Order { get; }
         public Exception Failure { get; set; }
+        public Action OnRestart { get; set; }
 
         public void Restart()
         {
             _log.Add(Order.ToString());
+            OnRestart?.Invoke();
             if (Failure != null) throw Failure;
         }
     }

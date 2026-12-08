@@ -13,6 +13,6 @@ namespace Asteroids.Controls
         public const string Thrust = "Ship Thrust";
 
         public const string Fire = "Ship Fire";
-        public const string AltFire = "Ship Alt Fire";
+        public const string AlternateFire = "Ship Alternate Fire";
     }
 }

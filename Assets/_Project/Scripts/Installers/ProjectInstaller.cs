@@ -43,7 +43,7 @@ namespace Asteroids.Installers
             Container.Bind<IAnalyticsBackend>().To<LoggingAnalyticsBackend>().AsSingle();
 #endif
 
-            Container.Bind<BufferedRunAnalytics>().AsSingle().WithArguments(new UnityErrorLog());
+            Container.Bind<BufferedRunAnalytics>().AsSingle();
             Container.Bind<IRunAnalyticsSink>().To<BufferedRunAnalytics>().FromResolve();
             Container.Bind<IInitializable>().To<BufferedRunAnalytics>().FromResolve();
             Container.Bind<System.IDisposable>().To<BufferedRunAnalytics>().FromResolve();

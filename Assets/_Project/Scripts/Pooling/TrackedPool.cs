@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Asteroids.Common;
 
 namespace Asteroids.Pooling
@@ -13,7 +12,7 @@ namespace Asteroids.Pooling
     {
         private readonly Func<T> _create;
         private readonly ObjectPool<T> _pool;
-        private readonly HashSet<T> _inPlay = new(ReferenceComparer.Instance);
+        private readonly HashSet<T> _inPlay = new(ReferenceEqualityComparer<T>.Instance);
 
         /// <param name="create">Creates one idle object.</param>
         /// <exception cref="ArgumentNullException"><paramref name="create"/> is null.</exception>
@@ -97,14 +96,6 @@ namespace Asteroids.Pooling
         private void OnFinished(T item)
         {
             if (_inPlay.Remove(item)) _pool.Release(item);
-        }
-
-        private sealed class ReferenceComparer : IEqualityComparer<T>
-        {
-            public static readonly ReferenceComparer Instance = new();
-
-            public bool Equals(T x, T y) => ReferenceEquals(x, y);
-            public int GetHashCode(T obj) => RuntimeHelpers.GetHashCode(obj);
         }
     }
 }

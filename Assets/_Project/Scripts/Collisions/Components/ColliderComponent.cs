@@ -106,9 +106,9 @@ namespace Asteroids.Collisions.Components
 
         private IDisposable RegisterCollider()
         {
-            var col = CreateCollider(ResolveOwner());
-            var handle = _system.Register(col);
-            _collider = col;
+            var newCollider = CreateCollider(ResolveOwner());
+            var handle = _system.Register(newCollider);
+            _collider = newCollider;
 
             return new DisposableAction(() =>
             {

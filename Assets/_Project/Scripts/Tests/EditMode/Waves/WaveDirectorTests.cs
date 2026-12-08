@@ -8,13 +8,13 @@ namespace Asteroids.Waves.Tests
     [TestFixture]
     public sealed class WaveDirectorTests
     {
-        private FakeEnemyData _data;
+        private FakeEnemySpawnerRegistry _data;
         private RecordingWaveEvents _events;
 
         [SetUp]
         public void SetUp()
         {
-            _data = new FakeEnemyData("A", "B");
+            _data = new FakeEnemySpawnerRegistry("A", "B");
             _events = new RecordingWaveEvents();
         }
 

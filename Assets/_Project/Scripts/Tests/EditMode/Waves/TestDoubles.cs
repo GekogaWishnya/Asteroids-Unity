@@ -6,11 +6,11 @@ using Asteroids.Core.IConfigs;
 namespace Asteroids.Waves.Tests
 {
     /// <summary>Spawns count as alive until <see cref="KillAll"/>, unless told otherwise.</summary>
-    internal sealed class FakeEnemyData : IEnemyData
+    internal sealed class FakeEnemySpawnerRegistry : IEnemySpawnerRegistry
     {
         private readonly HashSet<EnemyTypeId> _known = new();
 
-        public FakeEnemyData(params string[] knownTypes)
+        public FakeEnemySpawnerRegistry(params string[] knownTypes)
         {
             foreach (var type in knownTypes) _known.Add(new EnemyTypeId(type));
         }

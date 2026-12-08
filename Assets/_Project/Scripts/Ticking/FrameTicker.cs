@@ -8,7 +8,7 @@ namespace Asteroids.Ticking
 {
     /// <summary>
     /// Ticks one <typeparamref name="TTick"/> once per frame at one <see cref="PlayerLoopTiming"/>, from
-    /// <see cref="Initialize"/> until <see cref="Dispose"/>.
+    /// <see cref="Initialize"/> until <see cref="Dispose"/> or the frame source stops.
     /// Bind it with <see cref="FrameTickBindings.BindFrameTick{TTick}"/>.
     /// </summary>
     public sealed class FrameTicker<TTick> : IInitializable, IDisposable where TTick : class, IFrameTick
@@ -40,7 +40,7 @@ namespace Asteroids.Ticking
             if (_cancellation != null) throw new InvalidOperationException($"{Name} is already running.");
 
             _cancellation = new CancellationTokenSource();
-            RunAsync(_cancellation.Token).Forget();
+            RunAsync(_cancellation.Token).Forget(ReportLoopFailure);
         }
 
         /// <summary>Stops the loop. No tick runs after this returns.</summary>
@@ -59,21 +59,34 @@ namespace Asteroids.Ticking
 
         private string Name => $"{nameof(FrameTicker<TTick>)}<{typeof(TTick).Name}>";
 
-        private async UniTaskVoid RunAsync(CancellationToken cancellation)
+        private async UniTask RunAsync(CancellationToken cancellation)
         {
-            while (!await _frames.NextFrameAsync(_timing, cancellation))
+            try
             {
-                if (cancellation.IsCancellationRequested) return;
+                while (!cancellation.IsCancellationRequested && !await _frames.NextFrameAsync(_timing, cancellation))
+                {
+                    if (cancellation.IsCancellationRequested) return;
 
-                try
-                {
-                    _tick.Tick();
-                }
-                catch (Exception e)
-                {
-                    _errors.Report(e, $"{typeof(TTick).Name} failed at {_timing}; it runs again on the next frame.");
+                    try
+                    {
+                        _tick.Tick();
+                    }
+                    catch (Exception e)
+                    {
+                        _errors.Report(e,
+                            $"{typeof(TTick).Name} failed at {_timing}; it runs again on the next frame.");
+                    }
                 }
             }
+            finally
+            {
+                var source = _cancellation;
+                _cancellation = null;
+                source?.Dispose();
+            }
         }
+
+        private void ReportLoopFailure(Exception failure) =>
+            _errors.Report(failure, $"{Name} stopped at {_timing} after a frame loop failure.");
     }
 }

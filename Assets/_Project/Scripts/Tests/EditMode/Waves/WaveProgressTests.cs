@@ -11,10 +11,10 @@ namespace Asteroids.Waves.Tests
     [TestFixture]
     public sealed class WaveProgressTests
     {
-        private FakeEnemyData _data;
+        private FakeEnemySpawnerRegistry _data;
 
         [SetUp]
-        public void SetUp() => _data = new FakeEnemyData("A");
+        public void SetUp() => _data = new FakeEnemySpawnerRegistry("A");
 
         private IWaveProgress Progress(out WaveDirector director, int waves)
         {

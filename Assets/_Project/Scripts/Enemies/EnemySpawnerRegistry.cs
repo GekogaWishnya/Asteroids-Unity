@@ -6,11 +6,7 @@ using Asteroids.Core.IConfigs;
 
 namespace Asteroids.Enemies
 {
-    /// <summary>
-    /// Holds data about enemies on the level: one spawner per enemy type and total of what is alive.
-    /// Does not know what kinds of enemies exist.
-    /// </summary>
-    internal sealed class EnemyData : IEnemyData
+    internal sealed class EnemySpawnerRegistry : IEnemySpawnerRegistry
     {
         private readonly Dictionary<EnemyTypeId, IEnemySpawner> _byType = new();
         private readonly IEnemySpawner[] _all;
@@ -19,7 +15,7 @@ namespace Asteroids.Enemies
         /// <exception cref="ArgumentException">
         /// A spawner is null or has no type, or two spawners share a type.
         /// </exception>
-        public EnemyData(IEnumerable<IEnemySpawner> spawners)
+        public EnemySpawnerRegistry(IEnumerable<IEnemySpawner> spawners)
         {
             if (spawners == null) throw new ArgumentNullException(nameof(spawners));
 
@@ -28,8 +24,10 @@ namespace Asteroids.Enemies
             {
                 if (spawner == null)
                     throw new ArgumentException("A spawner must not be null.", nameof(spawners));
+
                 if (!spawner.Type.IsValid)
                     throw new ArgumentException("A spawner has no enemy type.", nameof(spawners));
+
                 if (!_byType.TryAdd(spawner.Type, spawner))
                     throw new ArgumentException(
                         $"More than one spawner is registered for enemy type '{spawner.Type}'.", nameof(spawners));

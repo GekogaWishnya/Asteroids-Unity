@@ -9,14 +9,14 @@ namespace Asteroids.Waves.Tests
     public sealed class WaveDirectorRegistrationTests
     {
         private FakeSimulationLoop _loop;
-        private FakeEnemyData _data;
+        private FakeEnemySpawnerRegistry _data;
         private WaveDirector _director;
 
         [SetUp]
         public void SetUp()
         {
             _loop = new FakeSimulationLoop();
-            _data = new FakeEnemyData("A");
+            _data = new FakeEnemySpawnerRegistry("A");
             _director = new WaveDirector(Level(Wave(0f, Entry("A"))), _data, new RecordingWaveEvents());
         }
 

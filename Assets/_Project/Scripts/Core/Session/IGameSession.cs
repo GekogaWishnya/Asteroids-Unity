@@ -24,8 +24,8 @@ namespace Asteroids.Core
         void Finish(RunOutcome outcome);
 
         /// <summary>
-        /// Starts the game over. Every <see cref="IRestartable"/> is restarted in <see cref="RestartOrder"/>, then
-        /// the simulation runs again.
+        /// Starts the game over while paused. Every <see cref="IRestartable"/> is restarted in
+        /// <see cref="RestartOrder"/>. The simulation resumes only if all resets were successful.
         /// </summary>
         void Restart();
     }

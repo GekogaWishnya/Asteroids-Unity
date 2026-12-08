@@ -78,7 +78,7 @@ namespace Asteroids.UI.Components
             ApplyLaterAsync(_whileEnabled.Token).Forget();
         }
 
-        private async UniTaskVoid ApplyLaterAsync(CancellationToken cancellation)
+        private async UniTask ApplyLaterAsync(CancellationToken cancellation)
         {
             if (await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, cancellation,
                     cancelImmediately: true).SuppressCancellationThrow())

@@ -19,11 +19,15 @@ namespace Asteroids.Ticking.Tests
         public List<PlayerLoopTiming> Requested { get; } = new();
 
         public bool IsWaiting => _pending != null;
+        public Exception NextWaitFailure { get; set; }
 
         public UniTask<bool> NextFrameAsync(PlayerLoopTiming timing, CancellationToken cancellation)
         {
             Requested.Add(timing);
+
+            if (NextWaitFailure != null) throw NextWaitFailure;
             if (cancellation.IsCancellationRequested) return UniTask.FromResult(true);
+
             if (_pending != null) throw new InvalidOperationException("Only one loop may wait on a ManualFrames.");
 
             var pending = new UniTaskCompletionSource<bool>();
@@ -33,6 +37,7 @@ namespace Asteroids.Ticking.Tests
                 if (_pending == pending) _pending = null;
                 pending.TrySetResult(true);
             });
+
             return pending.Task;
         }
 
@@ -43,6 +48,22 @@ namespace Asteroids.Ticking.Tests
             _pending = null;
             _registration.Dispose();
             pending.TrySetResult(false);
+        }
+
+        public void Fail(Exception failure)
+        {
+            var pending = _pending ?? throw new InvalidOperationException("Nothing is waiting for a frame.");
+            _pending = null;
+            _registration.Dispose();
+            pending.TrySetException(failure);
+        }
+
+        public void Stop()
+        {
+            var pending = _pending ?? throw new InvalidOperationException("Nothing is waiting for a frame.");
+            _pending = null;
+            _registration.Dispose();
+            pending.TrySetResult(true);
         }
     }
 }

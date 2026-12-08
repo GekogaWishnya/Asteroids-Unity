@@ -55,8 +55,11 @@ namespace Asteroids.Session
 
         public void Finish(RunOutcome outcome) => _lifecycle.Finish(outcome);
 
+        /// <summary>Restarts every participant while paused and resumes only if all resets succeed.</summary>
         public void Restart()
         {
+            Pause();
+
             var failures = new FailureCollector();
             foreach (var restartable in _restartables)
             {
@@ -70,8 +73,8 @@ namespace Asteroids.Session
                 }
             }
 
-            Resume();
             failures.ThrowIfFailed();
+            Resume();
         }
 
         public void Dispose() => _stateSubscription.Dispose();

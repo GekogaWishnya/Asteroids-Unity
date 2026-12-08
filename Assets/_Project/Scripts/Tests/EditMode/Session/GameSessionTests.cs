@@ -80,8 +80,9 @@ namespace Asteroids.Session.Tests
             Assert.That(_simulation.IsPaused, Is.False);
         }
 
-        [Test]
-        public void Restart_OneFails_RestartsTheRestResumesAndRethrowsTheFirst()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Restart_OneFails_RestartsTheRestStaysPausedAndRethrowsTheFirst(bool initiallyPaused)
         {
             var first = new InvalidOperationException("first");
             var enemies = Restartable(RestartOrder.Enemies);
@@ -89,18 +90,17 @@ namespace Asteroids.Session.Tests
             var ship = Restartable(RestartOrder.Ship);
             ship.Failure = new InvalidOperationException("second");
             var session = Session(enemies, ship, Restartable(RestartOrder.Score));
-            session.Pause();
+            _simulation.IsPaused = initiallyPaused;
 
             var thrown = Assert.Throws<InvalidOperationException>(() => session.Restart());
 
             Assert.That(thrown, Is.SameAs(first));
             Assert.That(_log, Is.EqualTo(new[] { "Enemies", "Ship", "Score" }));
-            Assert.That(_simulation.IsPaused, Is.False);
+            Assert.That(_simulation.IsPaused, Is.True);
         }
 
-        /// <summary>Even when something else fails to restart, the run itself must be playing again.</summary>
         [Test]
-        public void Restart_OneFails_TheRunIsStillPlayingAgain()
+        public void Restart_OneFails_LifecycleResetsButSimulationStaysPaused()
         {
             var enemies = Restartable(RestartOrder.Enemies);
             enemies.Failure = new InvalidOperationException("boom");
@@ -111,7 +111,39 @@ namespace Asteroids.Session.Tests
             Assert.Throws<InvalidOperationException>(() => session.Restart());
 
             Assert.That(session.State.Value, Is.EqualTo(RunState.Playing));
-            Assert.That(_simulation.IsPaused, Is.False);
+            Assert.That(_simulation.IsPaused, Is.True);
+        }
+
+        [Test]
+        public void Restart_PausesBeforeEveryResetAndResumesAfterAllSucceed()
+        {
+            var pausedDuringReset = new List<bool>();
+            var enemies = Restartable(RestartOrder.Enemies);
+            enemies.OnRestart = () => pausedDuringReset.Add(_simulation.IsPaused);
+            var score = Restartable(RestartOrder.Score);
+            score.OnRestart = () => pausedDuringReset.Add(_simulation.IsPaused);
+            var session = Session(enemies, score);
+
+            session.Restart();
+
+            Assert.That(pausedDuringReset, Is.EqualTo(new[] { true, true }));
+            Assert.That(session.IsPaused, Is.False);
+        }
+
+        [Test]
+        public void Restart_AfterFailedReset_ResumesWhenRetrySucceeds()
+        {
+            var enemies = Restartable(RestartOrder.Enemies);
+            enemies.Failure = new InvalidOperationException("boom");
+            var session = Session(enemies);
+            Assert.Throws<InvalidOperationException>(() => session.Restart());
+            Assert.That(session.IsPaused, Is.True);
+            enemies.Failure = null;
+
+            session.Restart();
+
+            Assert.That(session.IsPaused, Is.False);
+            Assert.That(_log, Is.EqualTo(new[] { "Enemies", "Enemies" }));
         }
 
         [Test]

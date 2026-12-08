@@ -18,14 +18,16 @@ namespace Asteroids.Weapons.Components
     {
         private readonly IInstantiator _instantiator;
         private readonly ProjectileWeaponDefinition _definition;
-        private Transform _idleRoot;
-        private Transform _activeRoot;
+        private readonly PoolRoots _roots;
 
         /// <exception cref="ArgumentNullException">Any argument is null.</exception>
         public PrefabProjectileViewFactory(IInstantiator instantiator, ProjectileWeaponDefinition definition)
         {
             _instantiator = instantiator ?? throw new ArgumentNullException(nameof(instantiator));
             _definition = definition ? definition : throw new ArgumentNullException(nameof(definition));
+            _roots = new PoolRoots(
+                $"Projectile pool of {_definition.name} (idle)",
+                $"Projectiles of {_definition.name}");
         }
 
         /// <exception cref="InvalidOperationException">
@@ -38,27 +40,16 @@ namespace Asteroids.Weapons.Components
                 throw new InvalidOperationException(
                     $"Projectile weapon '{_definition.name}' has no projectile prefab.");
 
-            EnsureRoots();
+            _roots.EnsureCreated();
 
-            var instance = _instantiator.InstantiatePrefab(prefab, _idleRoot);
+            var instance = _instantiator.InstantiatePrefab(prefab, _roots.Idle);
             if (instance.TryGetComponent<IEntityProvider>(out var provider))
-                return new PooledObjectView(instance.transform, provider.Entity, _idleRoot, _activeRoot);
+                return new PooledObjectView(instance.transform, provider.Entity, _roots.Idle, _roots.Active);
 
             Object.Destroy(instance);
             throw new InvalidOperationException(
                 $"The projectile prefab '{prefab.name}' of weapon '{_definition.name}' needs a component " +
                 $"implementing {nameof(IEntityProvider)} (add EntityComponent).");
-        }
-
-        private void EnsureRoots()
-        {
-            if (_idleRoot && _activeRoot) return;
-
-            var idle = new GameObject($"Projectile pool of {_definition.name} (idle)");
-            idle.SetActive(false);
-            _idleRoot = idle.transform;
-
-            _activeRoot = new GameObject($"Projectiles of {_definition.name}").transform;
         }
     }
 }

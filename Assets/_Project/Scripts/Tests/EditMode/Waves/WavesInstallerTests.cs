@@ -13,13 +13,13 @@ namespace Asteroids.Waves.Tests
         private sealed class Rig
         {
             public readonly DiContainer Container = new();
-            public readonly FakeEnemyData Data = new("A");
+            public readonly FakeEnemySpawnerRegistry Data = new("A");
 
             public Rig(TestLevel level)
             {
                 SignalBusInstaller.Install(Container);
                 Container.Bind<ILevelConfig>().FromInstance(level);
-                Container.Bind<IEnemyData>().FromInstance(Data);
+                Container.Bind<IEnemySpawnerRegistry>().FromInstance(Data);
                 Container.Bind<ISimulationLoop>().FromInstance(new FakeSimulationLoop());
 
                 WavesInstaller.Install(Container);

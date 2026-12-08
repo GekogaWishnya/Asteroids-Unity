@@ -15,7 +15,7 @@ namespace Asteroids.Controls
         private readonly Axis _turn;
         private readonly Axis _thrust;
         private readonly IFireInput _fire;
-        private readonly IFireInput _altFire;
+        private readonly IFireInput _alternateFire;
 
         public ShipInput(IAxisReader axes)
         {
@@ -24,7 +24,7 @@ namespace Asteroids.Controls
             _turn = Bind(axes, ShipInputAxes.Turn);
             _thrust = Bind(axes, ShipInputAxes.Thrust);
             _fire = new AxisTrigger(Bind(axes, ShipInputAxes.Fire));
-            _altFire = new AxisTrigger(Bind(axes, ShipInputAxes.AltFire));
+            _alternateFire = new AxisTrigger(Bind(axes, ShipInputAxes.AlternateFire));
         }
 
         public float Turn => Math.Clamp(_turn.Read(), -1f, 1f);
@@ -33,7 +33,7 @@ namespace Asteroids.Controls
         public IFireInput For(WeaponSlot slot) => slot switch
         {
             WeaponSlot.Primary => _fire,
-            WeaponSlot.Alternate => _altFire,
+            WeaponSlot.Alternate => _alternateFire,
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "Unknown weapon slot.")
         };
 

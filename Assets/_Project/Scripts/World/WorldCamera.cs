@@ -12,15 +12,15 @@ namespace Asteroids.World
         [Inject]
         private void Construct(IViewLayout view, IWorldAppearance appearance)
         {
-            var ppc = GetComponent<PixelPerfectCamera>();
-            ppc.assetsPPU = view.PixelsPerUnit;
-            ppc.refResolutionX = view.Resolution.x;
-            ppc.refResolutionY = view.Resolution.y;
-            
+            var pixelPerfectCamera = GetComponent<PixelPerfectCamera>();
+            pixelPerfectCamera.assetsPPU = view.PixelsPerUnit;
+            pixelPerfectCamera.refResolutionX = view.Resolution.x;
+            pixelPerfectCamera.refResolutionY = view.Resolution.y;
+
             var offset = view.CameraOffset;
             var current = transform;
             current.position = new Vector3(offset.x, offset.y, current.position.z);
-            
+
             var mainCamera = GetComponent<Camera>();
             mainCamera.backgroundColor = appearance.BackgroundColor;
         }

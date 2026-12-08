@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Asteroids.Core.IConfigs;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace Asteroids.Data
 {

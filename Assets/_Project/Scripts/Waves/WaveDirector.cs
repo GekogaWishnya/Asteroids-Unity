@@ -20,7 +20,7 @@ namespace Asteroids.Waves
     public sealed class WaveDirector : ISimulationStep, IRestartable, IWaveProgress
     {
         private readonly Wave[] _waves;
-        private readonly IEnemyData _data;
+        private readonly IEnemySpawnerRegistry _data;
         private readonly IWaveEventSink _events;
 
         private float _delayTimer;
@@ -29,7 +29,7 @@ namespace Asteroids.Waves
 
         /// <exception cref="ArgumentNullException">Any argument is null.</exception>
         /// <exception cref="InvalidOperationException">The level is invalid; the message lists every problem.</exception>
-        public WaveDirector(ILevelConfig level, IEnemyData data, IWaveEventSink events)
+        public WaveDirector(ILevelConfig level, IEnemySpawnerRegistry data, IWaveEventSink events)
         {
             if (level == null) throw new ArgumentNullException(nameof(level));
             _data = data ?? throw new ArgumentNullException(nameof(data));

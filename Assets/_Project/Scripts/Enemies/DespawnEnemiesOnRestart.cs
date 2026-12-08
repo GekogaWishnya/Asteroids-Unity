@@ -5,10 +5,10 @@ namespace Asteroids.Enemies
 {
     internal sealed class DespawnEnemiesOnRestart : IRestartable
     {
-        private readonly IEnemyData _enemies;
+        private readonly IEnemySpawnerRegistry _enemies;
 
         /// <exception cref="ArgumentNullException"><paramref name="enemies"/> is null.</exception>
-        public DespawnEnemiesOnRestart(IEnemyData enemies) =>
+        public DespawnEnemiesOnRestart(IEnemySpawnerRegistry enemies) =>
             _enemies = enemies ?? throw new ArgumentNullException(nameof(enemies));
 
         public RestartOrder Order => RestartOrder.Enemies;

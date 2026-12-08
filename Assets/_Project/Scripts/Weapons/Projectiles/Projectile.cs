@@ -3,6 +3,7 @@ using Asteroids.Core;
 using Asteroids.Core.IConfigs;
 using Asteroids.Physics;
 using Asteroids.Pooling;
+using UnityEngine;
 
 namespace Asteroids.Weapons.Projectiles
 {
@@ -14,9 +15,13 @@ namespace Asteroids.Weapons.Projectiles
     /// </summary>
     public sealed class Projectile : ISingleUseDamageSource, IProjectileImpact, IPooledObject<Projectile>
     {
+        private const string PoolName = "projectile";
+
         private readonly IProjectileWeaponConfig _config;
         private readonly InertialMotion _motion;
         private readonly PooledLife _life;
+        private readonly Action _applyLaunchVelocity;
+        private Vector2 _launchVelocity;
         private float _remaining;
         private bool _hasHit;
 
@@ -39,10 +44,11 @@ namespace Asteroids.Weapons.Projectiles
             var entity = view.Entity ?? throw new ArgumentNullException(nameof(view), "The view has no entity.");
 
             _motion = new InertialMotion(new StraightFlight(config));
+            _applyLaunchVelocity = ApplyLaunchVelocity;
             var motionStep = new MotionStep(entity.Pose, _motion);
             var lifetimeStep = new LifetimeStep(this);
 
-            _life = new PooledLife("projectile", view, new Func<IDisposable>[]
+            _life = new PooledLife(PoolName, view, new Func<IDisposable>[]
             {
                 () => loop.Register(SimulationPhase.Motion, motionStep),
                 () => wrap.Register(entity.Pose),
@@ -72,8 +78,8 @@ namespace Asteroids.Weapons.Projectiles
 
             _remaining = _config.ProjectileLifetime;
             _hasHit = false;
-            _life.Enter(launch.Position, launch.Angle,
-                () => _motion.AddVelocity(launch.Velocity - _motion.Velocity));
+            _launchVelocity = launch.Velocity;
+            _life.Enter(launch.Position, launch.Angle, _applyLaunchVelocity);
         }
 
         /// <summary>Takes the projectile out of play without a hit.</summary>
@@ -89,6 +95,8 @@ namespace Asteroids.Weapons.Projectiles
             Finished = null;
             _life.Dispose();
         }
+
+        private void ApplyLaunchVelocity() => _motion.AddVelocity(_launchVelocity - _motion.Velocity);
 
         private void Tick(float deltaTime)
         {

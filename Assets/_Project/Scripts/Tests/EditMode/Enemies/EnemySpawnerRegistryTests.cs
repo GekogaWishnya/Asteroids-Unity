@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace Asteroids.Enemies.Tests
 {
     [TestFixture]
-    public sealed class EnemyDataTests
+    public sealed class EnemySpawnerRegistryTests
     {
         private sealed class FakeSpawner : IEnemySpawner
         {
@@ -39,17 +39,17 @@ namespace Asteroids.Enemies.Tests
         [Test]
         public void Constructor_InvalidSpawners_Throw()
         {
-            Assert.Throws<ArgumentNullException>(() => new EnemyData(null));
-            Assert.Throws<ArgumentException>(() => new EnemyData(new IEnemySpawner[] { null }));
-            Assert.Throws<ArgumentException>(() => new EnemyData(new IEnemySpawner[] { new FakeSpawner(null) }));
+            Assert.Throws<ArgumentNullException>(() => new EnemySpawnerRegistry(null));
+            Assert.Throws<ArgumentException>(() => new EnemySpawnerRegistry(new IEnemySpawner[] { null }));
+            Assert.Throws<ArgumentException>(() => new EnemySpawnerRegistry(new IEnemySpawner[] { new FakeSpawner(null) }));
             Assert.Throws<ArgumentException>(() =>
-                new EnemyData(new IEnemySpawner[] { new FakeSpawner("A"), new FakeSpawner("A") }));
+                new EnemySpawnerRegistry(new IEnemySpawner[] { new FakeSpawner("A"), new FakeSpawner("A") }));
         }
 
         [Test]
         public void AliveCount_IsTheSumOfEverySpawner()
         {
-            var data = new EnemyData(new IEnemySpawner[] { new FakeSpawner("A", 2), new FakeSpawner("B", 3) });
+            var data = new EnemySpawnerRegistry(new IEnemySpawner[] { new FakeSpawner("A", 2), new FakeSpawner("B", 3) });
 
             Assert.That(data.AliveCount, Is.EqualTo(5));
         }
@@ -57,7 +57,7 @@ namespace Asteroids.Enemies.Tests
         [Test]
         public void CanSpawn_OnlyKnownValidTypes()
         {
-            var data = new EnemyData(new IEnemySpawner[] { new FakeSpawner("A") });
+            var data = new EnemySpawnerRegistry(new IEnemySpawner[] { new FakeSpawner("A") });
 
             Assert.That(data.CanSpawn(new EnemyTypeId("A")), Is.True);
             Assert.That(data.CanSpawn(new EnemyTypeId("B")), Is.False);
@@ -69,7 +69,7 @@ namespace Asteroids.Enemies.Tests
         {
             var a = new FakeSpawner("A");
             var b = new FakeSpawner("B");
-            var data = new EnemyData(new IEnemySpawner[] { a, b });
+            var data = new EnemySpawnerRegistry(new IEnemySpawner[] { a, b });
 
             data.Spawn(new EnemyTypeId("B"));
 
@@ -80,7 +80,7 @@ namespace Asteroids.Enemies.Tests
         [Test]
         public void Spawn_UnknownType_Throws()
         {
-            var data = new EnemyData(new IEnemySpawner[] { new FakeSpawner("A") });
+            var data = new EnemySpawnerRegistry(new IEnemySpawner[] { new FakeSpawner("A") });
 
             Assert.Throws<InvalidOperationException>(() => data.Spawn(new EnemyTypeId("B")));
             Assert.Throws<InvalidOperationException>(() => data.Spawn(default));
@@ -90,7 +90,7 @@ namespace Asteroids.Enemies.Tests
         public void DespawnAll_DespawnsEveryType()
         {
             var spawners = new List<FakeSpawner> { new("A", 2), new("B", 1) };
-            var data = new EnemyData(spawners);
+            var data = new EnemySpawnerRegistry(spawners);
 
             data.DespawnAll();
 
@@ -103,7 +103,7 @@ namespace Asteroids.Enemies.Tests
         {
             var failing = new FakeSpawner("A", 2) { ThrowOnDespawnAll = new InvalidOperationException() };
             var other = new FakeSpawner("B", 1);
-            var data = new EnemyData(new IEnemySpawner[] { failing, other });
+            var data = new EnemySpawnerRegistry(new IEnemySpawner[] { failing, other });
 
             Assert.Throws<InvalidOperationException>(() => data.DespawnAll());
 
@@ -115,7 +115,7 @@ namespace Asteroids.Enemies.Tests
         {
             var asteroids = new FakeSpawner("Asteroid", alive: 2);
             var ufos = new FakeSpawner("Ufo", alive: 1);
-            var restart = new DespawnEnemiesOnRestart(new EnemyData(new IEnemySpawner[] { asteroids, ufos }));
+            var restart = new DespawnEnemiesOnRestart(new EnemySpawnerRegistry(new IEnemySpawner[] { asteroids, ufos }));
 
             restart.Restart();
 

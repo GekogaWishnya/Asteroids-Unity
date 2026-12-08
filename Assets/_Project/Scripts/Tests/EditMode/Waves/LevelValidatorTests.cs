@@ -10,7 +10,7 @@ namespace Asteroids.Waves.Tests
         [Test]
         public void Validate_NullArguments_Throw()
         {
-            Assert.Throws<ArgumentNullException>(() => LevelValidator.Validate(null, new FakeEnemyData("A")));
+            Assert.Throws<ArgumentNullException>(() => LevelValidator.Validate(null, new FakeEnemySpawnerRegistry("A")));
             Assert.Throws<ArgumentNullException>(() => LevelValidator.Validate(Level(Wave(0f, Entry())), null));
         }
 
@@ -19,7 +19,7 @@ namespace Asteroids.Waves.Tests
         {
             var level = Level(Wave(1f, Entry("A", 2), Entry("B", 1, start: 5f)));
 
-            Assert.That(LevelValidator.Validate(level, new FakeEnemyData("A", "B")), Is.Empty);
+            Assert.That(LevelValidator.Validate(level, new FakeEnemySpawnerRegistry("A", "B")), Is.Empty);
         }
 
         [Test]
@@ -27,7 +27,7 @@ namespace Asteroids.Waves.Tests
         {
             var level = Level(Wave(0f, Entry("A")), Wave(0f, Entry("A"), Entry("Ufo")));
 
-            var problems = LevelValidator.Validate(level, new FakeEnemyData("A"));
+            var problems = LevelValidator.Validate(level, new FakeEnemySpawnerRegistry("A"));
 
             Assert.That(problems, Has.Count.EqualTo(1));
             StringAssert.Contains("Wave 2, entry 2", problems[0]);
@@ -39,7 +39,7 @@ namespace Asteroids.Waves.Tests
         {
             var level = Level(Wave(-1f, Entry("A", count: 0)));
 
-            var problems = LevelValidator.Validate(level, new FakeEnemyData("A"));
+            var problems = LevelValidator.Validate(level, new FakeEnemySpawnerRegistry("A"));
 
             Assert.That(problems, Has.Count.EqualTo(2));
         }
@@ -47,7 +47,7 @@ namespace Asteroids.Waves.Tests
         [Test]
         public void Validate_LevelWithoutWaves_DoesNotFail()
         {
-            var problems = LevelValidator.Validate(Level(), new FakeEnemyData("A"));
+            var problems = LevelValidator.Validate(Level(), new FakeEnemySpawnerRegistry("A"));
 
             Assert.That(problems, Has.Count.EqualTo(1));
             StringAssert.Contains("no waves", problems[0]);
@@ -59,7 +59,7 @@ namespace Asteroids.Waves.Tests
             var level = Level(Wave(0f, Entry("Ghost")), Wave(0f, Entry("Phantom")));
 
             var ex = Assert.Throws<InvalidOperationException>(() =>
-                LevelValidator.ThrowIfInvalid(level, new FakeEnemyData("A")));
+                LevelValidator.ThrowIfInvalid(level, new FakeEnemySpawnerRegistry("A")));
 
             StringAssert.Contains("Ghost", ex.Message);
             StringAssert.Contains("Phantom", ex.Message);
@@ -69,7 +69,7 @@ namespace Asteroids.Waves.Tests
         public void ThrowIfInvalid_PlayableLevel_DoesNotThrow()
         {
             Assert.DoesNotThrow(() =>
-                LevelValidator.ThrowIfInvalid(Level(Wave(0f, Entry("A"))), new FakeEnemyData("A")));
+                LevelValidator.ThrowIfInvalid(Level(Wave(0f, Entry("A"))), new FakeEnemySpawnerRegistry("A")));
         }
     }
 }

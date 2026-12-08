@@ -38,6 +38,7 @@ namespace Asteroids.Ticking.Tests
         private RecordingLog _errors;
         private CountingTick _tick;
         private FrameTicker<CountingTick> _ticker;
+        private List<Exception> _unobserved;
 
         [SetUp]
         public void SetUp()
@@ -46,10 +47,18 @@ namespace Asteroids.Ticking.Tests
             _errors = new RecordingLog();
             _tick = new CountingTick();
             _ticker = new FrameTicker<CountingTick>(_tick, PlayerLoopTiming.Update, _frames, _errors);
+            _unobserved = new List<Exception>();
+            UniTaskScheduler.UnobservedTaskException += RecordUnobserved;
         }
 
         [TearDown]
-        public void TearDown() => _ticker.Dispose();
+        public void TearDown()
+        {
+            _ticker.Dispose();
+            UniTaskScheduler.UnobservedTaskException -= RecordUnobserved;
+        }
+
+        private void RecordUnobserved(Exception failure) => _unobserved.Add(failure);
 
         [Test]
         public void Constructor_NullArgument_Throws()
@@ -106,7 +115,7 @@ namespace Asteroids.Ticking.Tests
         }
 
         /// <summary>
-        /// The important one. Without the guard the exception would escape the async method, the UniTaskVoid would
+        /// The important one. Without the guard the exception would escape the async method, the task would
         /// end, and the system would silently stop for the rest of the scene.
         /// </summary>
         [Test]
@@ -137,6 +146,67 @@ namespace Asteroids.Ticking.Tests
             Assert.That(_frames.IsWaiting, Is.False);
             Assert.That(_ticker.IsRunning, Is.False);
             Assert.That(_tick.Ticks, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void FrameWaitFails_StopsAndReportsTheFailure()
+        {
+            var failure = new InvalidOperationException("frame wait failed");
+            _ticker.Initialize();
+            _frames.Frame();
+
+            _frames.Fail(failure);
+
+            Assert.That(_ticker.IsRunning, Is.False);
+            Assert.That(_frames.IsWaiting, Is.False);
+            Assert.That(_tick.Ticks, Is.EqualTo(1));
+            Assert.That(_errors.Reports, Has.Count.EqualTo(1));
+            Assert.That(_errors.Reports[0].Failure, Is.SameAs(failure));
+            Assert.That(_errors.Reports[0].Context,
+                Does.Contain(nameof(CountingTick)).And.Contain(nameof(PlayerLoopTiming.Update)).And.Contain("stopped"));
+            Assert.That(_unobserved, Is.Empty);
+        }
+
+        [Test]
+        public void FirstFrameWaitThrows_StopsAndReportsTheFailure()
+        {
+            var failure = new InvalidOperationException("cannot wait");
+            _frames.NextWaitFailure = failure;
+
+            Assert.DoesNotThrow(() => _ticker.Initialize());
+
+            Assert.That(_ticker.IsRunning, Is.False);
+            Assert.That(_tick.Ticks, Is.Zero);
+            Assert.That(_errors.Reports, Has.Count.EqualTo(1));
+            Assert.That(_errors.Reports[0].Failure, Is.SameAs(failure));
+            Assert.That(_unobserved, Is.Empty);
+        }
+
+        [Test]
+        public void FrameSourceStops_ClearsRunningStateWithoutReportingFailure()
+        {
+            _ticker.Initialize();
+
+            _frames.Stop();
+
+            Assert.That(_ticker.IsRunning, Is.False);
+            Assert.That(_errors.Reports, Is.Empty);
+            Assert.That(_unobserved, Is.Empty);
+        }
+
+        [Test]
+        public void Initialize_AfterLoopFailure_StartsANewLoop()
+        {
+            _ticker.Initialize();
+            _frames.Fail(new InvalidOperationException("frame wait failed"));
+
+            _ticker.Initialize();
+            _frames.Frame();
+
+            Assert.That(_ticker.IsRunning, Is.True);
+            Assert.That(_tick.Ticks, Is.EqualTo(1));
+            Assert.That(_errors.Reports, Has.Count.EqualTo(1));
+            Assert.That(_unobserved, Is.Empty);
         }
 
         /// <summary>A tick may end its own scene, for example a restart that disposes the container.</summary>

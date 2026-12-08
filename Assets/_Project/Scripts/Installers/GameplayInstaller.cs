@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Asteroids.Analytics;
 using Asteroids.Advertising;
 using Asteroids.Collisions;
@@ -10,7 +8,6 @@ using Asteroids.Core;
 using Asteroids.Core.IConfigs;
 using Asteroids.Damage;
 using Asteroids.Data;
-using Asteroids.Data.Json;
 using Asteroids.VFX;
 using Asteroids.VFX.Components;
 using Asteroids.Enemies;
@@ -27,12 +24,15 @@ using Asteroids.Weapons.Components;
 using Asteroids.World;
 using UnityEngine;
 using Zenject;
-using SimulatedApplication = UnityEngine.Device.Application;
 
 namespace Asteroids.Installers
 {
     public sealed class GameplayInstaller : MonoInstaller
     {
+        private const int BetweenRunAdsExecutionOrder = -11;
+        private const int RunAnalyticsTrackerExecutionOrder = -10;
+        private const int RunAnalyticsRegistrationExecutionOrder = -9;
+
         [SerializeField] private ShipHealthConfig shipHealth;
         [SerializeField] private HudConfig hudConfig;
         [SerializeField] private LevelConfig levelConfig;
@@ -41,28 +41,13 @@ namespace Asteroids.Installers
 
         public override void InstallBindings()
         {
-            Require(shipHealth, nameof(shipHealth));
-            Require(hudConfig, nameof(hudConfig));
-            Require(levelConfig, nameof(levelConfig));
-            Require(runEndConfig, nameof(runEndConfig));
-            Require(levelConfig.World, nameof(levelConfig.World));
-
-            var worldConfig = levelConfig.World;
-            var enemyCatalog = Resources.LoadAll<EnemyTypeDefinition>("EnemyDefinitions");
-            var weapons = Resources.LoadAll<WeaponDefinition>("WeaponDefinitions");
-            var configuration = JsonGameConfigurationLoader.LoadResources(
-                worldConfig.WorldId, enemyCatalog,
-                weapons.OfType<ProjectileWeaponDefinition>().Select(weapon => weapon.name),
-                weapons.OfType<LaserWeaponDefinition>().Select(weapon => weapon.name));
-            ValidateLoadout(configuration.Player, weapons);
-
-            var enemyTypes = SelectConfiguredEnemies(configuration.Enemies, enemyCatalog);
-            ValidateWaveEnemies(enemyTypes);
-
-            var controlMode = SimulatedApplication.isMobilePlatform ? ControlMode.Touch : ControlMode.Desktop;
+            var preparation = GameplayPreparation.Prepare(
+                shipHealth, hudConfig, levelConfig, shipLoadout, runEndConfig, name);
+            var configuration = preparation.Configuration;
+            var worldConfig = preparation.World;
 
             SimulationInstaller.Install(Container);
-            ControlsInstaller.Install(Container, controlMode, configuration.Player.StickDeadZone);
+            ControlsInstaller.Install(Container, preparation.ControlMode, configuration.Player.StickDeadZone);
             CollisionInstaller.Install(Container);
             DamageInstaller.Install(Container);
             WorldInstaller.Install(Container);
@@ -76,15 +61,15 @@ namespace Asteroids.Installers
             EffectsInstaller.Install(Container);
 
             Container.BindInterfacesAndSelfTo<BetweenRunAds>().AsSingle();
-            Container.BindExecutionOrder<BetweenRunAds>(-11);
+            Container.BindExecutionOrder<BetweenRunAds>(BetweenRunAdsExecutionOrder);
 
             Container.Bind<RunAnalyticsTracker>().AsSingle()
                 .WithArguments(levelConfig.name, worldConfig.WorldId);
             Container.Bind<IInitializable>().To<RunAnalyticsTracker>().FromResolve();
             Container.Bind<IDisposable>().To<RunAnalyticsTracker>().FromResolve();
             Container.BindInterfacesTo<RunAnalyticsRegistration>().AsSingle();
-            Container.BindExecutionOrder<RunAnalyticsTracker>(-10);
-            Container.BindExecutionOrder<RunAnalyticsRegistration>(-9);
+            Container.BindExecutionOrder<RunAnalyticsTracker>(RunAnalyticsTrackerExecutionOrder);
+            Container.BindExecutionOrder<RunAnalyticsRegistration>(RunAnalyticsRegistrationExecutionOrder);
 
             Container.Bind<PoseViewSync>().AsSingle();
             Container.Bind<IPoseViewRegistry>().To<PoseViewSync>().FromResolve();
@@ -113,85 +98,14 @@ namespace Asteroids.Installers
             Container.Bind<IWeaponConfiguration>().FromInstance(configuration.Player);
             ShipLoadoutInstaller.Install(Container, shipLoadout);
 
-            Container.Bind<IAsteroidConfig>()
-                .FromInstance(new AsteroidConfig(configuration.Enemies.Asteroids));
-            Container.Bind<IUfoConfig>().FromInstance(new UfoConfig(configuration.Enemies.Ufos));
+            Container.Bind<IAsteroidConfig>().FromInstance(preparation.Asteroids);
+            Container.Bind<IUfoConfig>().FromInstance(preparation.Ufos);
 
-            var enemyPrefabs = enemyTypes.Select(type =>
-                new KeyValuePair<EnemyTypeId, GameObject>(type.Id, type.Prefab));
-            Container.Bind<EnemyPrefabCatalog>().FromInstance(new EnemyPrefabCatalog(enemyPrefabs));
+            Container.Bind<EnemyPrefabCatalog>().FromInstance(preparation.EnemyPrefabs);
             Container.Bind<IEnemyViewFactory>().To<PrefabEnemyViewFactory>().AsSingle();
 
-            Container.Bind<IEffectsConfig>().FromInstance(new EffectsConfig(shipHealth.Effects, enemyTypes));
+            Container.Bind<IEffectsConfig>().FromInstance(preparation.Effects);
             Container.Bind<IEffectFactory>().To<PrefabEffectFactory>().AsSingle();
-        }
-
-        private static EnemyTypeDefinition[] SelectConfiguredEnemies(EnemyConfiguration configuration,
-            EnemyTypeDefinition[] enemyCatalog)
-        {
-            var configuredIds = new HashSet<EnemyTypeId>(
-                configuration.Asteroids.Select(type => type.Type)
-                    .Concat(configuration.Ufos.Select(type => type.Type)));
-            return enemyCatalog
-                .Where(type => configuredIds.Contains(type.Id)).ToArray();
-        }
-
-        private void ValidateWaveEnemies(EnemyTypeDefinition[] enemyTypes)
-        {
-            var configured = new HashSet<EnemyTypeDefinition>(enemyTypes);
-            foreach (var type in levelConfig.ReferencedTypes)
-            {
-                if (type && !configured.Contains(type))
-                    throw new InvalidOperationException(
-                        $"Level '{levelConfig.name}' references enemy '{type.name}' without a matching configured " +
-                        $"asset in Resources/EnemyDefinitions and enemies.json.");
-            }
-        }
-
-        private void ValidateLoadout(PlayerConfiguration configuration, WeaponDefinition[] weapons)
-        {
-            if (!shipLoadout) return;
-
-            ValidateWeapon(shipLoadout.Primary, configuration, weapons);
-            ValidateWeapon(shipLoadout.Alternate, configuration, weapons);
-        }
-
-        private static void ValidateWeapon(
-            WeaponDefinition weapon, PlayerConfiguration configuration, WeaponDefinition[] weapons)
-        {
-            if (!weapon) return;
-
-            if (!weapons.Contains(weapon))
-                throw new InvalidOperationException(
-                    $"Loadout weapon '{weapon.name}' must be in Resources/WeaponDefinitions.");
-
-            switch (weapon)
-            {
-                case ProjectileWeaponDefinition projectile:
-                {
-                    configuration.ProjectileFor(weapon.name);
-                    if (!projectile.ProjectilePrefab)
-                        throw new InvalidOperationException(
-                            $"Loadout projectile '{weapon.name}' is missing {nameof(projectile.ProjectilePrefab)}.");
-                    break;
-                }
-                case LaserWeaponDefinition laser:
-                {
-                    configuration.LaserFor(weapon.name);
-                    if (!laser.BeamPrefab)
-                        throw new InvalidOperationException(
-                            $"Loadout laser '{weapon.name}' is missing {nameof(laser.BeamPrefab)}.");
-                    break;
-                }
-            }
-        }
-
-        /// <exception cref="InvalidOperationException">The field is not assigned.</exception>
-        private void Require(UnityEngine.Object value, string field)
-        {
-            if (!value)
-                throw new InvalidOperationException(
-                    $"{nameof(GameplayInstaller)} on '{name}': '{field}' is not assigned.");
         }
     }
 }

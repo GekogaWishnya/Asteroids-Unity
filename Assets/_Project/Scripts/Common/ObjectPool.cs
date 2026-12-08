@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
 namespace Asteroids.Common
@@ -15,7 +14,7 @@ namespace Asteroids.Common
     /// </para>
     /// <para>
     /// A released or prewarmed instance whose callback throws is destroyed, and the failure propagates.
-    /// Exceptions of the destroy callback during that cleanup are hidden so they cannot mask the original failure.
+    /// Exceptions from the destroy callback during that cleanup are hidden so they cannot mask the original failure.
     /// </para>
     /// </summary>
     public sealed class ObjectPool<T> where T : class
@@ -26,7 +25,7 @@ namespace Asteroids.Common
         private readonly Action<T> _onDestroy;
         private readonly int _maxIdle;
         private readonly Stack<T> _idle = new();
-        private readonly HashSet<T> _active = new(ReferenceComparer.Instance);
+        private readonly HashSet<T> _active = new(ReferenceEqualityComparer<T>.Instance);
 
         /// <param name="create">Creates a new instance. Must not return null.</param>
         /// <param name="onGet">Runs on every instance handed out by <see cref="Get"/>.</param>
@@ -168,14 +167,6 @@ namespace Asteroids.Common
             {
                 // The failure that led here matters more than a failure of the cleanup.
             }
-        }
-
-        private sealed class ReferenceComparer : IEqualityComparer<T>
-        {
-            public static readonly ReferenceComparer Instance = new();
-
-            public bool Equals(T x, T y) => ReferenceEquals(x, y);
-            public int GetHashCode(T obj) => RuntimeHelpers.GetHashCode(obj);
         }
     }
 }

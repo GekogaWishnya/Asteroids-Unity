@@ -14,41 +14,29 @@ namespace Asteroids.Enemies.Components
     /// </summary>
     public sealed class PrefabEnemyViewFactory : IEnemyViewFactory
     {
-        private readonly DiContainer _container;
+        private readonly IInstantiator _instantiator;
         private readonly EnemyPrefabCatalog _prefabs;
-        private Transform _idleRoot;
-        private Transform _activeRoot;
+        private readonly PoolRoots _roots = new("Enemy pool (idle)", "Enemies");
 
-        public PrefabEnemyViewFactory(DiContainer container, EnemyPrefabCatalog prefabs)
+        public PrefabEnemyViewFactory(IInstantiator instantiator, EnemyPrefabCatalog prefabs)
         {
-            _container = container ?? throw new ArgumentNullException(nameof(container));
+            _instantiator = instantiator ?? throw new ArgumentNullException(nameof(instantiator));
             _prefabs = prefabs ?? throw new ArgumentNullException(nameof(prefabs));
         }
 
         public IPooledView Create(EnemyTypeId type)
         {
             var prefab = _prefabs.Get(type);
-            EnsureRoots();
+            _roots.EnsureCreated();
 
-            var instance = _container.InstantiatePrefab(prefab, _idleRoot);
+            var instance = _instantiator.InstantiatePrefab(prefab, _roots.Idle);
             if (instance.TryGetComponent<IEntityProvider>(out var provider))
-                return new PooledObjectView(instance.transform, provider.Entity, _idleRoot, _activeRoot);
+                return new PooledObjectView(instance.transform, provider.Entity, _roots.Idle, _roots.Active);
 
             UnityEngine.Object.Destroy(instance);
             throw new InvalidOperationException(
                 $"The prefab of enemy type '{type}' needs a component implementing " +
                 $"{nameof(IEntityProvider)} (add EntityComponent).");
-        }
-
-        private void EnsureRoots()
-        {
-            if (_idleRoot && _activeRoot) return;
-
-            var idle = new GameObject("Enemy pool (idle)");
-            idle.SetActive(false);
-            _idleRoot = idle.transform;
-
-            _activeRoot = new GameObject("Enemies").transform;
         }
     }
 }

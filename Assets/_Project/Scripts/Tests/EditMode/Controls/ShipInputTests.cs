@@ -86,7 +86,7 @@ namespace Asteroids.Controls.Tests
         [Test]
         public void EachSlot_ReadsItsOwnAxis()
         {
-            _axes[ShipInputAxes.AltFire] = 1f;
+            _axes[ShipInputAxes.AlternateFire] = 1f;
 
             Assert.That(_input.For(WeaponSlot.Alternate).IsFiring, Is.True);
             Assert.That(_input.For(WeaponSlot.Primary).IsFiring, Is.False);

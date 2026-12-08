@@ -34,10 +34,14 @@ namespace Asteroids.Simulation.Tests
 
             public Action OnTick { get; set; }
             public float LastDelta { get; private set; }
+            public List<float> Deltas { get; } = new();
+            public double TotalDelta { get; private set; }
 
             public void Tick(float deltaTime)
             {
                 LastDelta = deltaTime;
+                Deltas.Add(deltaTime);
+                TotalDelta += deltaTime;
                 _log.Add(_name);
                 OnTick?.Invoke();
             }
@@ -79,16 +83,112 @@ namespace Asteroids.Simulation.Tests
             Assert.That(_log, Is.EqualTo(new[] { "input 1", "input 2", "motion", "constraint", "collision", "logic" }));
         }
 
-        [Test]
-        public void Tick_LongFrame_IsClampedToTheMaximumDelta()
+        [TestCase(0.004f, 1)]
+        [TestCase(0.05f, 1)]
+        [TestCase(0.1f, 2)]
+        [TestCase(0.12f, 3)]
+        [TestCase(1f, 20)]
+        public void Tick_FrameTime_IsFullySimulatedInBoundedSubsteps(float frameTime, int expectedSteps)
         {
             var step = new Step("a", _log);
             _loop.Register(SimulationPhase.Logic, step);
-            _time.DeltaTime = 1f;
+            _time.DeltaTime = frameTime;
 
             _loop.Tick();
 
-            Assert.That(step.LastDelta, Is.EqualTo(1f / 20f).Within(1e-6f));
+            Assert.That(step.Deltas, Has.Count.EqualTo(expectedSteps));
+            Assert.That(step.Deltas, Has.All.GreaterThan(0f).And.LessThanOrEqualTo(0.05f));
+            Assert.That(step.TotalDelta, Is.EqualTo(frameTime).Within(1e-7));
+            for (var i = 0; i < expectedSteps - 1; i++)
+                Assert.That(step.Deltas[i], Is.EqualTo(0.05f));
+        }
+
+        [Test]
+        public void Tick_TenFramesPerSecond_SimulatesOneSecond()
+        {
+            var step = new Step("timer", _log);
+            _loop.Register(SimulationPhase.Logic, step);
+            _time.DeltaTime = 0.1f;
+
+            for (var i = 0; i < 10; i++) _loop.Tick();
+
+            Assert.That(step.TotalDelta, Is.EqualTo(1d).Within(1e-6));
+        }
+
+        [Test]
+        public void Tick_LongFrame_RunsAllPhasesInOrderForEachSubstep()
+        {
+            foreach (SimulationPhase phase in Enum.GetValues(typeof(SimulationPhase)))
+                _loop.Register(phase, new Step(phase.ToString(), _log));
+            _time.DeltaTime = 0.12f;
+
+            _loop.Tick();
+
+            Assert.That(_log, Is.EqualTo(new[]
+            {
+                "Input", "Motion", "Constraint", "Collision", "Logic",
+                "Input", "Motion", "Constraint", "Collision", "Logic",
+                "Input", "Motion", "Constraint", "Collision", "Logic"
+            }));
+        }
+
+        [Test]
+        public void Tick_PausedDuringSubstep_FinishesThatSubstepAndStopsUntilNextFrame()
+        {
+            _loop.Register(SimulationPhase.Input, new Step("pause", _log)
+            {
+                OnTick = () => _loop.IsPaused = true
+            });
+            var step = new Step("logic", _log);
+            _loop.Register(SimulationPhase.Logic, step);
+            _time.DeltaTime = 0.12f;
+
+            _loop.Tick();
+
+            Assert.That(_log, Is.EqualTo(new[] { "pause", "logic" }));
+            Assert.That(step.TotalDelta, Is.EqualTo(0.05f));
+            _loop.IsPaused = false;
+            _time.DeltaTime = 0.004f;
+            _loop.Tick();
+            Assert.That(step.TotalDelta, Is.EqualTo(0.054d).Within(1e-7));
+        }
+
+        [Test]
+        public void Register_DuringSubstep_TakesEffectOnNextSubstep()
+        {
+            var late = new Step("late", _log);
+            var registered = false;
+            _loop.Register(SimulationPhase.Input, new Step("first", _log)
+            {
+                OnTick = () =>
+                {
+                    if (registered) return;
+
+                    _loop.Register(SimulationPhase.Logic, late);
+                    registered = true;
+                }
+            });
+            _time.DeltaTime = 0.1f;
+
+            _loop.Tick();
+
+            Assert.That(_log, Is.EqualTo(new[] { "first", "first", "late" }));
+        }
+
+        [Test]
+        public void Dispose_DuringSubstep_RemovesStepBeforeNextSubstep()
+        {
+            IDisposable handle = null;
+            _loop.Register(SimulationPhase.Input, new Step("remover", _log)
+            {
+                OnTick = () => handle.Dispose()
+            });
+            handle = _loop.Register(SimulationPhase.Logic, new Step("removed", _log));
+            _time.DeltaTime = 0.1f;
+
+            _loop.Tick();
+
+            Assert.That(_log, Is.EqualTo(new[] { "remover", "removed", "remover" }));
         }
 
         [Test]
@@ -100,6 +200,22 @@ namespace Asteroids.Simulation.Tests
             _loop.Tick();
 
             Assert.That(_log, Is.Empty);
+        }
+
+        [Test]
+        public void Tick_InfiniteFrameTime_ThrowsAndCanRunOnNextFrame()
+        {
+            var step = new Step("logic", _log);
+            _loop.Register(SimulationPhase.Logic, step);
+            _time.DeltaTime = float.PositiveInfinity;
+
+            Assert.Throws<InvalidOperationException>(() => _loop.Tick());
+            Assert.That(_log, Is.Empty);
+
+            _time.DeltaTime = 0.004f;
+            _loop.Tick();
+
+            Assert.That(step.TotalDelta, Is.EqualTo(0.004f));
         }
 
         [Test]

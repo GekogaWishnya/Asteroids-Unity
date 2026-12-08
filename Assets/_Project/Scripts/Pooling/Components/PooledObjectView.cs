@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Asteroids.Common;
 using Asteroids.Core;
 using UnityEngine;
@@ -13,7 +12,7 @@ namespace Asteroids.Pooling.Components
         private readonly Transform _idleRoot;
         private readonly Transform _activeRoot;
         private readonly bool _ownsRoots;
-        private readonly IManagedCollider[] _colliders;
+        private readonly RegistrationScope _colliderRegistrations;
 
         /// <param name="ownsRoots">Destroy both roots with the object, for a view that has roots of its own.</param>
         /// <exception cref="ArgumentNullException">Any argument is null.</exception>
@@ -26,8 +25,15 @@ namespace Asteroids.Pooling.Components
             _activeRoot = activeRoot ? activeRoot : throw new ArgumentNullException(nameof(activeRoot));
             _ownsRoots = ownsRoots;
 
-            _colliders = transform.GetComponentsInChildren<IManagedCollider>(true);
-            foreach (var collider in _colliders) collider.TakeOverRegistration();
+            var colliders = transform.GetComponentsInChildren<IManagedCollider>(true);
+            var registrations = new Func<IDisposable>[colliders.Length];
+            for (var i = 0; i < colliders.Length; i++)
+            {
+                colliders[i].TakeOverRegistration();
+                registrations[i] = colliders[i].Register;
+            }
+
+            _colliderRegistrations = new RegistrationScope(registrations);
         }
 
         public IEntity Entity { get; }
@@ -52,12 +58,8 @@ namespace Asteroids.Pooling.Components
 
         public IDisposable RegisterColliders()
         {
-            var registrations = new List<Func<IDisposable>>(_colliders.Length);
-            foreach (var collider in _colliders) registrations.Add(collider.Register);
-
-            var scope = new RegistrationScope(registrations);
-            scope.Enable();
-            return scope;
+            _colliderRegistrations.Enable();
+            return _colliderRegistrations;
         }
 
         public void Dispose()

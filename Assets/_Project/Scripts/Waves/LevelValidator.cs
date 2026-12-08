@@ -12,7 +12,7 @@ namespace Asteroids.Waves
     {
         /// <returns>One message per problem. Empty when the level can be played.</returns>
         /// <exception cref="ArgumentNullException">An argument is null.</exception>
-        public static IReadOnlyList<string> Validate(ILevelConfig level, IEnemyData data)
+        public static IReadOnlyList<string> Validate(ILevelConfig level, IEnemySpawnerRegistry data)
         {
             if (level == null) throw new ArgumentNullException(nameof(level));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -42,7 +42,7 @@ namespace Asteroids.Waves
 
         /// <exception cref="ArgumentNullException">An argument is null.</exception>
         /// <exception cref="InvalidOperationException">The level has problems; the message lists all of them.</exception>
-        public static void ThrowIfInvalid(ILevelConfig level, IEnemyData data) =>
+        public static void ThrowIfInvalid(ILevelConfig level, IEnemySpawnerRegistry data) =>
             ConfigValidation.ThrowIfInvalid("The level", Validate(level, data));
     }
 }

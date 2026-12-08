@@ -31,10 +31,11 @@ namespace Asteroids.Analytics
         public void Started(string levelName, string worldId, bool isReplay)
         {
             RequireReady();
-            FirebaseAnalytics.LogEvent("level_start",
-                new Parameter("level_name", levelName),
-                new Parameter("world_id", worldId),
-                new Parameter("start_source", isReplay ? "replay" : "initial"));
+            FirebaseAnalytics.LogEvent(RunAnalyticsSchema.LevelStart,
+                new Parameter(RunAnalyticsSchema.LevelName, levelName),
+                new Parameter(RunAnalyticsSchema.WorldId, worldId),
+                new Parameter(RunAnalyticsSchema.StartSource,
+                    isReplay ? RunAnalyticsSchema.Replay : RunAnalyticsSchema.Initial));
         }
 
         public void Ended(string levelName, string worldId, RunResult result, double durationSeconds)
@@ -42,14 +43,15 @@ namespace Asteroids.Analytics
             RequireReady();
             var victory = result.Outcome == RunOutcome.Victory;
 
-            FirebaseAnalytics.LogEvent("level_end",
-                new Parameter("level_name", levelName),
-                new Parameter("world_id", worldId),
-                new Parameter("success", victory ? "true" : "false"),
-                new Parameter("outcome", victory ? "victory" : "defeat"),
-                new Parameter("score", (long)result.Score),
-                new Parameter("waves_cleared", (long)result.WavesCleared),
-                new Parameter("duration_seconds", durationSeconds));
+            FirebaseAnalytics.LogEvent(RunAnalyticsSchema.LevelEnd,
+                new Parameter(RunAnalyticsSchema.LevelName, levelName),
+                new Parameter(RunAnalyticsSchema.WorldId, worldId),
+                new Parameter(RunAnalyticsSchema.Success, victory ? RunAnalyticsSchema.True : RunAnalyticsSchema.False),
+                new Parameter(RunAnalyticsSchema.Outcome,
+                    victory ? RunAnalyticsSchema.Victory : RunAnalyticsSchema.Defeat),
+                new Parameter(RunAnalyticsSchema.Score, (long)result.Score),
+                new Parameter(RunAnalyticsSchema.WavesCleared, (long)result.WavesCleared),
+                new Parameter(RunAnalyticsSchema.DurationSeconds, durationSeconds));
         }
 
         private void RequireReady()
